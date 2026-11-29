@@ -151,6 +151,138 @@
       fi
 
       grep -q 'hash = "sha256-updated=";' "$tmp/overlay.nix"
+
+      cat > "$tmp/caddy-manifest.json" <<'JSON'
+      {
+        "targets": [
+          {
+            "name": "caddy-src-with-plugins-test",
+            "derivationPattern": "^caddy-src-with-plugins-.*$",
+            "buildTarget": "caddy",
+            "file": "caddy.nix",
+            "start": "caddyPackage = pkgs.caddy.withPlugins",
+            "end": "};",
+            "field": "hash",
+            "bootstrap": "lib.fakeHash"
+          }
+        ]
+      }
+      JSON
+      cat > "$tmp/caddy.nix" <<'NIX'
+      caddyPackage = pkgs.caddy.withPlugins {
+        plugins = ["github.com/caddy-dns/cloudflare@v0.2.4"];
+        hash = "sha256-caddy-old=";
+      };
+
+      unrelated = {
+        hash = "sha256-keep-me=";
+      };
+      NIX
+      cat > "$tmp/mockbin/nix" <<'MOCK'
+      #!${pkgs.bash}/bin/bash
+      set -euo pipefail
+      count=0
+      if [ -f "$NIX_CALLS" ]; then
+        count=$(wc -l < "$NIX_CALLS")
+      fi
+      printf '%s\n' "$*" >> "$NIX_CALLS"
+
+      if [ "$count" -eq 0 ]; then
+        grep -q 'hash = lib.fakeHash;' "$TARGET_FILE" || {
+          echo "FAIL: Caddy hash was not bootstrapped"
+          exit 1
+        }
+        cat <<'ERROR'
+      error: hash mismatch in fixed-output derivation '/nix/store/0123456789abcdefghijklmnopqrstuv-caddy-src-with-plugins-test.drv':
+               specified: sha256-caddy-old=
+                    got: sha256-caddy-updated=
+      ERROR
+        exit 1
+      fi
+
+      grep -q 'hash = "sha256-caddy-updated=";' "$TARGET_FILE" || {
+        echo "FAIL: Caddy hash mismatch result was not written before retrying"
+        exit 1
+      }
+      MOCK
+      (
+        cd "$tmp"
+        PATH="$tmp/mockbin:$PATH" \
+          NIX_CALLS="$tmp/caddy-nix-calls" \
+          TARGET_FILE="$tmp/caddy.nix" \
+          bash "$refreshScript" "$tmp/caddy-manifest.json"
+      )
+
+      grep -q 'hash = "sha256-caddy-updated=";' "$tmp/caddy.nix"
+      grep -q 'hash = "sha256-keep-me=";' "$tmp/caddy.nix"
+      if [ "$(wc -l < "$tmp/caddy-nix-calls")" -ne 2 ]; then
+        echo "FAIL: Caddy should be rebuilt once after hash replacement"
+        exit 1
+      fi
+
+      cat > "$tmp/noop-manifest.json" <<'JSON'
+      {
+        "targets": [
+          {
+            "name": "fixture-noop-hash",
+            "buildTarget": "noop",
+            "file": "noop.nix",
+            "start": "fixture =",
+            "end": "};",
+            "field": "hash",
+            "bootstrap": "lib.fakeHash"
+          }
+        ]
+      }
+      JSON
+      cat > "$tmp/noop.nix" <<'NIX'
+      fixture = {
+        hash = "sha256-stable=";
+      };
+
+      unrelated = {
+        hash = "sha256-keep-me=";
+      };
+      NIX
+      cat > "$tmp/mockbin/nix" <<'MOCK'
+      #!${pkgs.bash}/bin/bash
+      set -euo pipefail
+      count=0
+      if [ -f "$NIX_CALLS" ]; then
+        count=$(wc -l < "$NIX_CALLS")
+      fi
+      printf '%s\n' "$*" >> "$NIX_CALLS"
+
+      if [ "$count" -eq 0 ]; then
+        cat <<'ERROR'
+      error: hash mismatch in fixed-output derivation '/nix/store/0123456789abcdefghijklmnopqrstuv-fixture-noop-hash.drv':
+               specified: sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+                    got: sha256-stable=
+      ERROR
+        exit 1
+      fi
+
+      grep -q 'hash = "sha256-stable=";' "$TARGET_FILE" || {
+        echo "FAIL: stable hash was not restored before retrying"
+        exit 1
+      }
+      MOCK
+      cat > "$tmp/mockbin/git" <<'MOCK'
+      #!${pkgs.bash}/bin/bash
+      exit 0
+      MOCK
+      (
+        cd "$tmp"
+        PATH="$tmp/mockbin:$PATH" \
+          NIX_CALLS="$tmp/noop-nix-calls" \
+          TARGET_FILE="$tmp/noop.nix" \
+          bash "$refreshScript" "$tmp/noop-manifest.json"
+      )
+      if [ "$(wc -l < "$tmp/noop-nix-calls")" -ne 2 ]; then
+        echo "FAIL: stable hashes should be rebuilt without requiring a git diff"
+        exit 1
+      fi
+
       echo "flake:update refreshes fixed-output hashes after updating inputs: OK"
       touch "$out"
     '';
