@@ -33,13 +33,18 @@
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Hardware detection used by Devenv Machines. Pinned to the revision in
+    # devenv.lock so flake and Machines builds evaluate the same facter module.
+    nixos-facter-modules.url = "github:nix-community/nixos-facter-modules/139dcef4dfc97009629c445806f197883351ab4a";
+
     zellij-pane-tracker.url = "github:funkymonkeymonk/zellij-pane-tracker";
 
     # Bifrost AI Gateway - high-performance LLM gateway
     bifrost.url = "github:maximhq/bifrost?ref=transports/v2.6.0";
 
-    # OpenChamber web workspace for OpenCode
-    openchamber.url = "github:openchamber/openchamber";
+    # OpenChamber web workspace for OpenCode. Pinned to the revision in
+    # devenv.lock so flake and Machines builds evaluate the same source.
+    openchamber.url = "github:openchamber/openchamber/3853549dff50329d78dcba89a5d6259ea11b6cea";
     openchamber.inputs.nixpkgs.follows = "nixpkgs";
 
     # Pi plugins - extensions and skills for pi coding agent

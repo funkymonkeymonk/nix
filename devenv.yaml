@@ -25,7 +25,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   openchamber:
-    url: github:openchamber/openchamber
+    url: github:openchamber/openchamber/3853549dff50329d78dcba89a5d6259ea11b6cea
     inputs:
       nixpkgs:
         follows: nixpkgs
@@ -37,7 +37,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   nixos-facter-modules:
-    url: github:nix-community/nixos-facter-modules
+    url: github:nix-community/nixos-facter-modules/139dcef4dfc97009629c445806f197883351ab4a
     inputs:
       nixpkgs:
         follows: nixpkgs
