@@ -178,6 +178,9 @@ in {
       Group = "ultra-media-metrics";
       RuntimeDirectory = "ultra-media-metrics";
       RuntimeDirectoryMode = "2750";
+      # A oneshot still needs a command; fail loudly if systemd did not create
+      # the shared directory with the expected ownership.
+      ExecStart = "${pkgs.coreutils}/bin/test -d ${remoteDiskMetricsDirectory}";
     };
   };
 
