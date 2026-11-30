@@ -159,6 +159,28 @@ in {
     "z ${remoteDiskMetricsDirectory} 2750 ultra-sync ultra-media-metrics - -"
   ];
 
+  # systemd sets up ReadWritePaths before ExecStartPre runs, so the shared
+  # metrics directory must exist (with its metrics group) before either worker
+  # starts. A dedicated oneshot guarantees that ordering on timer-triggered
+  # starts and during activation, not only after tmpfiles-setup has re-run.
+  systemd.services.ultra-media-metrics-directory = lib.mkIf remoteDiskEnabled {
+    description = "Prepare the shared Ultra media metrics directory";
+    wantedBy = ["multi-user.target"];
+    before = [
+      "ultra-media-download-stage.service"
+      "ultra-media-space-guard.service"
+      "prometheus-node-exporter.service"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "ultra-sync";
+      Group = "ultra-media-metrics";
+      RuntimeDirectory = "ultra-media-metrics";
+      RuntimeDirectoryMode = "2750";
+    };
+  };
+
   myConfig.onepassword.secrets = {
     ultraMediaStageHost = mkSecret "Ultra Media Sync Config/host" hostPath;
     ultraMediaStageUsername = mkSecret "Ultra Media Sync Config/username" usernamePath;
@@ -172,8 +194,8 @@ in {
 
   systemd.services.ultra-media-download-stage = {
     description = "Sync completed downloads to Drlight and clean retention-eligible seedbox torrents";
-    after = ["network-online.target" "zfs-mount.service" "media-management-roots.service" "opnix-secrets.service" "jellyfin.service"] ++ mediaStatusServices;
-    wants = ["network-online.target" "jellyfin.service"] ++ mediaStatusServices;
+    after = ["network-online.target" "zfs-mount.service" "media-management-roots.service" "opnix-secrets.service" "jellyfin.service"] ++ mediaStatusServices ++ lib.optional remoteDiskEnabled "ultra-media-metrics-directory.service";
+    wants = ["network-online.target" "jellyfin.service"] ++ mediaStatusServices ++ lib.optional remoteDiskEnabled "ultra-media-metrics-directory.service";
     requires = ["zfs-mount.service" "media-management-roots.service" "opnix-secrets.service"];
     unitConfig = {
       ConditionPathIsMountPoint = "/srv/media";
@@ -245,8 +267,8 @@ in {
 
   systemd.services.ultra-media-space-guard = lib.mkIf spaceGuardEnabled {
     description = "Pause Ultra downloads before the account quota is exhausted";
-    after = ["network-online.target" "opnix-secrets.service"];
-    wants = ["network-online.target"];
+    after = ["network-online.target" "opnix-secrets.service"] ++ lib.optional remoteDiskEnabled "ultra-media-metrics-directory.service";
+    wants = ["network-online.target"] ++ lib.optional remoteDiskEnabled "ultra-media-metrics-directory.service";
     requires = ["opnix-secrets.service"];
     serviceConfig = {
       Type = "oneshot";
