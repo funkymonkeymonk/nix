@@ -340,8 +340,8 @@
             };
             logLevel = "info";
             memoryGuardGb = 96;
-            maxConcurrentRequests = 4;
-            hotCacheMaxSize = "20GB";
+            maxConcurrentRequests = 2;
+            hotCacheMaxSize = "8GB";
           };
 
           pi = {
@@ -380,7 +380,7 @@
               };
             };
             modelMetadata."omlx/qwen3.8-27b" = {
-              contextLength = 128000;
+              contextLength = 64000;
               maxOutputTokens = 30720;
             };
             upstreams = {

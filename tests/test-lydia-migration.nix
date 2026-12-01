@@ -151,7 +151,8 @@
           && megamanx.myConfig.llmClient.serverPort == "8081"
           && megamanx.myConfig.omlx.enable
           && megamanx.myConfig.omlx.server.host == "127.0.0.1"
-          && megamanx.myConfig.omlx.maxConcurrentRequests == 4
+          && megamanx.myConfig.omlx.maxConcurrentRequests == 2
+          && megamanx.myConfig.omlx.hotCacheMaxSize == "8GB"
           && megamanx.launchd.daemons ? omlx
           && !(megamanx.launchd.user.agents ? omlx)
           && !(megamanx.services.tailscale.enable or false)
@@ -165,7 +166,7 @@
           && megamanx.myConfig.bifrost.host == "0.0.0.0"
           && megamanx.myConfig.bifrost.upstreams."opencode-go".type == "opencode-go"
           && megamanx.myConfig.bifrost.upstreams."opencode-go".apiKeyFile == ".pi/agent/secrets/opencode-go-apikey"
-          && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen3.8-27b".contextLength == 128000
+          && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen3.8-27b".contextLength == 64000
           && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen3.8-27b".maxOutputTokens == 30720
           && (megamanx.myConfig.tailscale.serve or {}) == {}
           && !(builtins.hasAttr "tailscale-serve-bifrost" megamanx.launchd.daemons)
