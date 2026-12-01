@@ -11,7 +11,9 @@ with lib; let
   sshAgentEnabled = config.myConfig.onepassword.enable && config.myConfig.onepassword.enableSSHAgent;
   githubSshEnabled = sshAgentEnabled && config.myConfig.onepassword.useSSHForGitHub;
   openChamberEnabled =
-    builtins.hasAttr "openchamber" options.services && config.services.openchamber.enable;
+    builtins.hasAttr "services" options
+    && builtins.hasAttr "openchamber" options.services
+    && (config.services.openchamber.enable or false);
   sshSigningProgram =
     if isDarwin
     then "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
