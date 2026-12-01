@@ -125,6 +125,11 @@
     specialArgs = {inherit inputs self;};
     modules = [projectedMegamanX];
   };
+  devenvLydia = inputs.nix-darwin.lib.darwinSystem {
+    system = machinesProjection.machines.Lydia.system;
+    specialArgs = {inherit inputs self;};
+    modules = [machinesProjection.machines.Lydia."nix-darwin"];
+  };
   machinesZero = inputs.nixpkgs.lib.nixosSystem {
     inherit (representativeNixos) system;
     specialArgs = {inherit inputs self;};
@@ -202,6 +207,7 @@
       mode = "0600";
     } (machinesProjection.machines.drlight.install.secrets."/etc/opnix/token" or {})}
     ${assertEqual "Drlight omits the flake-only configuration revision" null drlightConfig.system.configurationRevision}
+    ${assertEqual "Machines Darwin includes the source configuration revision" (inputs.self.rev or inputs.self.dirtyRev or null) devenvLydia.config.system.configurationRevision}
     ${assertEqual "Drlight omits the flake-only skills repository" null (drlightConfig.myConfig.skills.repository or null)}
     ${assertEqual "Drlight imports the Devenv recovery service" true (drlightConfig.systemd.services.devenv-machines-recover.enable or false)}
     ${assertEqual "Drlight records Devenv machine facts" true (drlightConfig ? devenvMachineFacts)}

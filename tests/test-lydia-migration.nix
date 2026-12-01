@@ -64,6 +64,18 @@
         if
           lydia.myConfig.ssh.enable
           && lydia.services.openssh.enable
+          && lydia.system.configurationRevision == (self.rev or self.dirtyRev or null)
+          && lydia.launchd.daemons.nix-auto-upgrade.serviceConfig.ProgramArguments
+          == [
+            "${inputs.nix-darwin.packages.aarch64-darwin.darwin-rebuild}/bin/darwin-rebuild"
+            "switch"
+            "--flake"
+            "github:funkymonkeymonk/nix#Lydia"
+          ]
+          && lydia.launchd.daemons.nix-auto-upgrade.serviceConfig.StartCalendarInterval.Hour == 2
+          && lydia.launchd.daemons.nix-auto-upgrade.serviceConfig.StartCalendarInterval.Minute == 0
+          && lydia.launchd.daemons.nix-auto-upgrade.serviceConfig.StandardOutPath == "/var/log/nix-auto-upgrade.log"
+          && lydia.launchd.daemons.nix-auto-upgrade.serviceConfig.StandardErrorPath == "/var/log/nix-auto-upgrade.log"
           && lydia.myConfig.roles.developer.enable
           && lydia.myConfig.roles.desktop.enable
           && lydia.myConfig.roles.workstation.enable
