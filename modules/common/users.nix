@@ -10,6 +10,8 @@ with lib; let
   homeManagerAvailable = builtins.hasAttr "home-manager" options;
   sshAgentEnabled = config.myConfig.onepassword.enable && config.myConfig.onepassword.enableSSHAgent;
   githubSshEnabled = sshAgentEnabled && config.myConfig.onepassword.useSSHForGitHub;
+  openChamberEnabled =
+    builtins.hasAttr "openchamber" options.services && config.services.openchamber.enable;
   sshSigningProgram =
     if isDarwin
     then "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
@@ -58,7 +60,7 @@ with lib; let
             // lib.optionalAttrs githubSshEnabled {
               url."git@github.com:".insteadOf = ["https://github.com/"];
             }
-            // lib.optionalAttrs config.myConfig.opencode.enable {
+            // lib.optionalAttrs openChamberEnabled {
               # OpenChamber agents push through the credential stored for the
               # OpenChamber account rather than the gh CLI, which is not signed
               # in on headless hosts.
