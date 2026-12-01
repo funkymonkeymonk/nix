@@ -149,6 +149,10 @@
     drlight = nixosMachine {
       secretProfile = "Opnix";
       disko = true;
+      # Build the flake output through the Devenv Machines projection so the
+      # auto-upgrade target matches exactly what `devenv machines apply` deploys
+      # (facter hardware detection and Machines recovery/facts modules included).
+      devenvManaged = true;
       system = "x86_64-linux";
       hostname = "drlight";
       install = opnixTokenInstallAt "/etc/opnix/token";

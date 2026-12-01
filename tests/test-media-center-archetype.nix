@@ -234,6 +234,9 @@
       ultraPrometheusRules = builtins.concatStringsSep "\n" (drlight.services.prometheus.rules or []);
       jellyfinScrapeConfigs = builtins.filter (scrape: scrape.job_name == "jellyfin") (drlight.services.prometheus.scrapeConfigs or []);
       ultraMetricsTmpfiles = drlight.systemd.tmpfiles.rules or [];
+      ultraMetricsDirectoryService = drlight.systemd.services.ultra-media-metrics-directory or {};
+      ultraMetricsDirectoryServiceConfig = ultraMetricsDirectoryService.serviceConfig or {};
+      ultraWorkers = ["ultra-media-download-stage" "ultra-media-space-guard"];
       ultraStageSecretNames = [
         "ultraMediaStageHost"
         "ultraMediaStageUsername"
@@ -894,6 +897,20 @@
            ${checkEqual "node_exporter textfile collector uses the private Ultra metrics directory" ultraRemoteDiskMetricsDirectory nodeExporterTextfileDirectory}
            ${checkTrue "node_exporter reads the dedicated metrics group" (builtins.elem "ultra-media-metrics" nodeExporterExtraGroups && builtins.elem "--collector.textfile.directory=/run/ultra-media-metrics" nodeExporterExtraFlags)}
            ${checkTrue "the unified worker writes remote usage metrics only through its private group path" (builtins.elem ultraRemoteDiskMetricsDirectory (ultraDownloadStageServiceConfig.ReadWritePaths or []) && builtins.elem "ultra-media-metrics" (ultraDownloadStageServiceConfig.SupplementaryGroups or []) && builtins.elem "ultra-media-metrics" (builtins.attrNames (drlight.users.groups or {})) && builtins.elem "d /run/ultra-media-metrics 2750 ultra-sync ultra-media-metrics - -" ultraMetricsTmpfiles && builtins.elem "z /run/ultra-media-metrics 2750 ultra-sync ultra-media-metrics - -" ultraMetricsTmpfiles)}
+           ${checkEqual "a shared oneshot prepares the Ultra metrics directory before any consumer starts" ["oneshot" true] [(ultraMetricsDirectoryServiceConfig.Type or null) (ultraMetricsDirectoryServiceConfig.RemainAfterExit or false)]}
+           ${checkTrue "the metrics-directory unit has an executable start command" (let
+            execStart = ultraMetricsDirectoryServiceConfig.ExecStart or null;
+          in
+            execStart != null && lib.hasPrefix "/nix/store/" execStart && lib.hasInfix "/bin/" execStart)}
+           ${checkEqual "the metrics-directory unit owns the shared metrics directory as the metrics group" ["ultra-sync" "ultra-media-metrics" "ultra-media-metrics" "2750"] [(ultraMetricsDirectoryServiceConfig.User or null) (ultraMetricsDirectoryServiceConfig.Group or null) (ultraMetricsDirectoryServiceConfig.RuntimeDirectory or null) (ultraMetricsDirectoryServiceConfig.RuntimeDirectoryMode or null)]}
+           ${checkTrue "the metrics-directory unit runs before both Ultra workers and node_exporter" (builtins.all (unit: builtins.elem unit (ultraMetricsDirectoryService.before or [])) ["ultra-media-download-stage.service" "ultra-media-space-guard.service" "prometheus-node-exporter.service"])}
+           ${checkTrue "the metrics-directory unit is part of the boot transaction" (builtins.elem "multi-user.target" (ultraMetricsDirectoryService.wantedBy or []))}
+           ${checkTrue "both Ultra workers want and order after the metrics-directory unit" (builtins.all (service: let
+            systemdService = drlight.systemd.services.${service};
+          in
+            builtins.elem "ultra-media-metrics-directory.service" (systemdService.after or []) && builtins.elem "ultra-media-metrics-directory.service" (systemdService.wants or []))
+          ultraWorkers)}
+           ${checkFalse "disabling remote-disk monitoring removes the metrics-directory unit" (drlightWithSpaceGuardWithoutRemoteDisk.systemd.services ? ultra-media-metrics-directory)}
             ${checkTrue "the unified worker publishes live per-torrent Prometheus metrics" (lib.hasInfix "--metrics-path /run/ultra-media-metrics/ultra-media-sync.prom" ultraDownloadStageCommand && lib.hasInfix "render_stage_metrics" ultraSyncStagingSource && lib.hasInfix "write_stage_metrics_atomic" ultraSyncStagingSource)}
              ${checkTrue "per-torrent metrics include Arr import and Jellyfin status" (lib.hasInfix "ultra_media_sync_torrent_imported" ultraSyncStagingSource && lib.hasInfix "ultra_media_sync_torrent_jellyfin" ultraSyncStagingSource && lib.hasInfix "normalize_title" mediaLibraryStatusSource)}
             ${checkTrue "Drlight passes media API credentials to the sync exporter" (lib.hasInfix "--radarr-api-key-file" ultraDownloadStageCommand && lib.hasInfix "--jellyfin-username-file" ultraDownloadStageCommand && lib.hasInfix "media-auth-jellyfin" (builtins.concatStringsSep " " (ultraDownloadStageServiceConfig.SupplementaryGroups or [])))}

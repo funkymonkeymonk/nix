@@ -9,6 +9,12 @@
   jellyfinWebhookScripts = builtins.path {
     path = ./scripts;
     name = "media-app-reconciliation-scripts";
+    # Keep generated Python caches out of the store so flake and impure
+    # Devenv evaluations of the same commit produce the same system closure.
+    filter = path: _type: let
+      base = baseNameOf (toString path);
+    in
+      base != "__pycache__" && !(lib.hasSuffix ".pyc" base);
   };
   jellyfinWebhookConfig = pkgs.writeText "jellyfin-webhook-config.json" (builtins.toJSON {
     baseUrl = "http://127.0.0.1:8096";

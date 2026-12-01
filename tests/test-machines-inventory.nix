@@ -59,6 +59,20 @@
   headlessMachineModuleSources = map (name: builtins.readFile (../machines + "/${name}/default.nix")) ["type-nas" "type-server-arm" "drlight"];
   nativeNixosNames = builtins.attrNames self.nixosConfigurations;
   nativeDarwinNames = builtins.attrNames self.darwinConfigurations;
+  drlightConfig = self.nixosConfigurations.drlight.config;
+  drlightToplevel = drlightConfig.system.build.toplevel;
+  drlightMachinesProjection = (import ../library/machines/devenv.nix {inherit inputs;}).machines.drlight;
+  drlightMachinesSystem = inputs.nixpkgs.lib.nixosSystem {
+    system = catalog.drlight.system;
+    modules = [
+      drlightMachinesProjection.nixos
+      inputs.disko.nixosModules.disko
+      inputs.nixos-facter-modules.nixosModules.facter
+      {facter.reportPath = ../.machines/drlight/facter.json;}
+      (import (inputs.devenv + "/src/modules/machines/recovery.nix"))
+      (import (inputs.devenv + "/src/modules/machines/facts.nix"))
+    ];
+  };
   rootDevenv = import ../devenv.nix {inherit pkgs inputs;};
   machineModules = builtins.filter (module: builtins.isAttrs module && builtins.hasAttr "machines" module) rootDevenv.imports;
   machinesProjection = builtins.head machineModules;
@@ -187,6 +201,12 @@
       owner = "0:0";
       mode = "0600";
     } (machinesProjection.machines.drlight.install.secrets."/etc/opnix/token" or {})}
+    ${assertEqual "Drlight omits the flake-only configuration revision" null drlightConfig.system.configurationRevision}
+    ${assertEqual "Drlight omits the flake-only skills repository" null (drlightConfig.myConfig.skills.repository or null)}
+    ${assertEqual "Drlight imports the Devenv recovery service" true (drlightConfig.systemd.services.devenv-machines-recover.enable or false)}
+    ${assertEqual "Drlight records Devenv machine facts" true (drlightConfig ? devenvMachineFacts)}
+    ${assertEqual "Drlight facter loads its tracked report" drlightFacterReport drlightConfig.facter.report}
+    ${assertEqual "Drlight flake toplevel matches the Devenv Machines system" drlightToplevel.outPath drlightMachinesSystem.config.system.build.toplevel.outPath}
     ${assertEqual "Machines zero evaluates its NixOS module stack" "zero" machinesZero.config.networking.hostName}
     ${assertEqual "Machines zero projection evaluates a complete system derivation" true (builtins.isString machinesZero.config.system.build.toplevel.drvPath)}
     ${assertEqual "Machines zero has disko devices from the automatic module" true (builtins.attrNames machinesZero.config.disko.devices != [])}

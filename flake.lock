@@ -1137,6 +1137,22 @@
         "type": "github"
       }
     },
+    "nixos-facter-modules": {
+      "locked": {
+        "lastModified": 1773858690,
+        "narHash": "sha256-oW0/lC0oRG5H5LaK6Rmh9L1wmkn9TbenM4bXwnIEDKA=",
+        "owner": "nix-community",
+        "repo": "nixos-facter-modules",
+        "rev": "139dcef4dfc97009629c445806f197883351ab4a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixos-facter-modules",
+        "rev": "139dcef4dfc97009629c445806f197883351ab4a",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1790770502,
@@ -1377,16 +1393,17 @@
         "opencode": "opencode"
       },
       "locked": {
-        "lastModified": 1795565276,
-        "narHash": "sha256-l5W9kbAYs1L/j8M96oyk5iS/hIPwaLYRymUlMPORV/k=",
+        "lastModified": 1795620502,
+        "narHash": "sha256-Jws8Be2UxFgKUqSvwE/xDrLtEisJKGssjwjtrE9iLLo=",
         "owner": "openchamber",
         "repo": "openchamber",
-        "rev": "96f56c43845b108947c8e06f3e20eea779250afa",
+        "rev": "3853549dff50329d78dcba89a5d6259ea11b6cea",
         "type": "github"
       },
       "original": {
         "owner": "openchamber",
         "repo": "openchamber",
+        "rev": "3853549dff50329d78dcba89a5d6259ea11b6cea",
         "type": "github"
       }
     },
@@ -1536,6 +1553,7 @@
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nix-unit": "nix-unit",
+        "nixos-facter-modules": "nixos-facter-modules",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-stable": "nixpkgs-stable",
         "openchamber": "openchamber",

@@ -1173,6 +1173,7 @@
       "original": {
         "owner": "nix-community",
         "repo": "nixos-facter-modules",
+        "rev": "139dcef4dfc97009629c445806f197883351ab4a",
         "type": "github"
       }
     },
@@ -1379,6 +1380,7 @@
       "original": {
         "owner": "openchamber",
         "repo": "openchamber",
+        "rev": "3853549dff50329d78dcba89a5d6259ea11b6cea",
         "type": "github"
       }
     },
