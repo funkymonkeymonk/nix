@@ -57,6 +57,16 @@ with lib; let
             }
             // lib.optionalAttrs githubSshEnabled {
               url."git@github.com:".insteadOf = ["https://github.com/"];
+            }
+            // lib.optionalAttrs config.myConfig.opencode.enable {
+              # OpenChamber agents push through the credential stored for the
+              # OpenChamber account rather than the gh CLI, which is not signed
+              # in on headless hosts.
+              credential."https://github.com" = {
+                helper = [
+                  "!${homeDirectory}/.config/openchamber/bin/git-credential-openchamber"
+                ];
+              };
             };
         };
 
