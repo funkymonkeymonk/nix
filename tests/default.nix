@@ -426,6 +426,7 @@ in
     vector-options = testVector.vectorOptionsTest;
     vector-custom-options = testVector.vectorCustomOptionsTest;
     vector-generated-config = testVector.vectorGeneratedConfigTest;
+    vector-omlx-globs = testVector.vectorOmlxGlobsTest;
     vector-remote-destination = testVector.vectorRemoteDestinationTest;
 
     # Alertmanager module tests
