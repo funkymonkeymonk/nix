@@ -42,7 +42,7 @@ as the primary user in the system LaunchDaemon domain, starts at boot, and is
 restarted by launchd after process failure. Its launcher probes `/health` for up
 to 600 seconds and exits unsuccessfully if the server stays alive without
 becoming ready; this lets launchd recover from a wedged startup. The configured
-maximum concurrency is four requests.
+maximum concurrency is two requests.
 
 The oMLX API binds to `127.0.0.1:8300`; clients use Bifrost instead of reaching
 the inference server directly. oMLX uses continuous batching, hot KV caching,
@@ -93,7 +93,7 @@ Nix configuration.
 
 Bifrost advertises OpenCode Go's context and output limits in `/v1/models`.
 Nix sets Qwen OMLX's advertised limits because oMLX does not report them. The
-limits are 128,000 context tokens and 30,720 output tokens. Pi uses the
+limits are 64,000 context tokens and 30,720 output tokens. Pi uses the
 advertised context window and caps output at 32,000 tokens. These are client
 limits. They do not change oMLX's runtime allocation or guarantee that every
 context size fits available memory.
