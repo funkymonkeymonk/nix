@@ -359,7 +359,7 @@
           bifrost = {
             enable = true;
             host = "0.0.0.0";
-            logLevel = "debug";
+            logLevel = "info";
             auth = {
               enable = true;
               disableAuthOnInference = true;
