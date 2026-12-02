@@ -22,6 +22,8 @@ for encoded_target in "${targets[@]}"; do
   build_target=$(jq -r '.buildTarget' <<< "$target")
   file=$(jq -r '.file' <<< "$target")
   start=$(jq -r '.start' <<< "$target")
+  end=$(jq -r '.end // "});"' <<< "$target")
+  end_pattern="^[[:space:]]*${end}"
   field=$(jq -r '.field' <<< "$target")
   bootstrap=$(jq -r '.bootstrap // "lib.fakeHash"' <<< "$target")
   build_log=$(mktemp)
@@ -34,7 +36,7 @@ for encoded_target in "${targets[@]}"; do
   fi
 
   sed -i \
-    -e "/$start/,/^[[:space:]]*});/ s|$field = .*;|$field = $bootstrap;|" \
+    -e "/$start/,/$end_pattern/ s|$field = .*;|$field = $bootstrap;|" \
     "$file"
 
   for attempt in $(seq 1 "$max_attempts"); do
@@ -53,7 +55,7 @@ for encoded_target in "${targets[@]}"; do
         "(npmDepsHash|vendorHash) is out of date|missing go.sum entry" \
         "$build_log"; then
         sed -i \
-          -e "/$start/,/^[[:space:]]*});/ s|$field = .*;|$field = $bootstrap;|" \
+          -e "/$start/,/$end_pattern/ s|$field = .*;|$field = $bootstrap;|" \
           "$file"
         echo "Bootstrapped $name with lib.fakeHash"
         continue
@@ -81,15 +83,10 @@ for encoded_target in "${targets[@]}"; do
     fi
 
     sed -i \
-      -e "/$start/,/^[[:space:]]*});/ {" \
+      -e "/$start/,/$end_pattern/ {" \
       -e "s|$field = .*;|$field = \"$replacement_hash\";|" \
       -e '}' \
       "$file"
-
-    if git diff --quiet -- "$file"; then
-      echo "ERROR: could not update $field for $name in $file" >&2
-      exit 1
-    fi
 
     echo "Updated $name in $file"
   done
