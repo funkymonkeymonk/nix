@@ -31,10 +31,6 @@ jobs:
             experimental-features = nix-command flakes
             sandbox = false
             download-attempts = 10
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@v14
-        with:
-          upstream-cache: false
       - name: Install additional tools
         run: |
           nix profile install --accept-flake-config nixpkgs#jq

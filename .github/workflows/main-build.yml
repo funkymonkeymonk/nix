@@ -101,8 +101,6 @@ jobs:
             sandbox = false
             download-attempts = 10
             access-tokens = ${{ env.NIX_ACCESS_TOKENS }}
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@v14
       - name: Setup Cachix
         uses: cachix/cachix-action@v17
         with:
@@ -153,8 +151,6 @@ jobs:
             sandbox = false
             download-attempts = 10
             access-tokens = ${{ env.NIX_ACCESS_TOKENS }}
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@v14
       - name: Setup Cachix
         uses: cachix/cachix-action@v17
         with:
@@ -212,8 +208,6 @@ jobs:
             sandbox = false
             download-attempts = 10
             access-tokens = ${{ env.NIX_ACCESS_TOKENS }}
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@v14
       - name: Setup Cachix
         uses: cachix/cachix-action@v17
         with:

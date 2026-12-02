@@ -60,12 +60,17 @@ echo "=== CI Workflow Tests ==="
 assert "workflows do not invoke the retired OpenCode comment action" \
   "! grep -Fq 'sst/opencode/github@github-v1' '$REPO_ROOT'/.github/workflows/*.yml"
 
+# Magic Nix Cache now resolves through FlakeHub Cache and fails every build with
+# "FlakeHub registration required" unless the account is registered. Cachix is
+# the binary cache for these workflows, so the action is not used anywhere.
+assert "workflows do not invoke the FlakeHub-gated Magic Nix Cache action" \
+  "! grep -R -q 'magic-nix-cache-action' '$REPO_ROOT'/.github/workflows"
+
 # Require the selected Node 24 releases in every workflow that uses them.
 for action_ref in \
   'actions/checkout@v6' \
   'cachix/cachix-action@v17' \
   'DeterminateSystems/nix-installer-action@v23' \
-  'DeterminateSystems/magic-nix-cache-action@v14' \
   'DeterminateSystems/flakehub-push@v7' \
   'actions/cache@v5' \
   'actions/cache/restore@v5' \
