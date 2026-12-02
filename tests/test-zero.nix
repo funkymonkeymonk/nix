@@ -257,6 +257,7 @@ in {
       ${assertContainsStr "Bifrost provider package" ''package = "@opencode/ai/providers/openai-compatible"'' zeroConfigText}
       ${assertContainsStr "MegamanX Bifrost endpoint" ''baseURL = "http://megamanx:8081/v1"'' zeroConfigText}
       ${assertContainsStr "Zero-specific Bifrost credential" ''onePasswordItem = "Bifrost Zero API Key/credential"'' zeroConfigText}
+      ${assertContainsStr "oMLX GLM model is selectable through Bifrost" ''models."omlx/mlx-community--GLM-4.7-Flash-4bit".name = "GLM-4.7 Flash 4bit"'' zeroConfigText}
       ${assertNotContainsStr "OpenCode does not use its direct Go key" ''onePasswordItem = "OpenCode Service Account - Zero/credential"'' zeroConfigText}
       ${assertNotContainsStr "Pi does not pin the old global model" ''defaultModel = "gpt-5.6-luna"'' zeroConfigText}
       # Zero does not host a local oMLX inference service.
