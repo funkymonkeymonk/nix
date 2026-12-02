@@ -157,7 +157,7 @@
     && (megamanxBifrostZeroKey.id or null) == "zero-opencode"
     && (megamanxBifrostZeroKey.name or null) == "Zero OpenCode"
     && (megamanxBifrostZeroKey.valueFile or null) == "/var/run/bifrost-zero-api-key"
-    && (megamanxBifrostZeroKey.providers or []) == ["opencode-go"]
+    && (megamanxBifrostZeroKey.providers or []) == ["omlx" "opencode-go"]
     && megamanxConfig.myConfig.onepassword.defaultVault == "Opnix"
     && megamanxBifrostSecrets.bifrostAdminUsername.reference == "Bifrost Admin/username"
     && megamanxBifrostSecrets.bifrostAdminPassword.reference == "Bifrost Admin/password"

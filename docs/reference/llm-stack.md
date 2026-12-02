@@ -78,7 +78,7 @@ Tailscale Serve.
 The local Caddy route remains available on MegamanX at `http://bifrost.internal`
 and rejects non-local clients. Bifrost is not published through Tailscale Serve
 or a Drlight Caddy route; Drlight's OpenCode provider uses
-`http://megamanx:8081/anthropic/v1` directly over the LAN.
+`http://megamanx:8081/v1` directly over the LAN.
 
 ```bash
 sudo launchctl print system/com.bifrost.service
@@ -97,6 +97,11 @@ limits are 64,000 context tokens and 30,720 output tokens. Pi uses the
 advertised context window and caps output at 32,000 tokens. These are client
 limits. They do not change oMLX's runtime allocation or guarantee that every
 context size fits available memory.
+
+Zero's OpenCode client also uses the authenticated Bifrost `/v1` endpoint and
+discovers available OpenCode Go and oMLX models from `/v1/models`. Its virtual
+key authorizes those Bifrost upstreams; Zero does not connect directly to the
+oMLX service.
 
 Inspect the limits that Bifrost advertises:
 
