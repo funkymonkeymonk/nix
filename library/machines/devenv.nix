@@ -75,6 +75,7 @@
     config =
       {
         _module.args = moduleArgs;
+        system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
       }
       // lib.optionalAttrs (machine.overrides != {}) {
         myConfig = lib.mkMerge [
