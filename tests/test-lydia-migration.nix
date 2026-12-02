@@ -179,6 +179,12 @@
           && megamanx.myConfig.bifrost.logLevel == "info"
           && megamanx.myConfig.bifrost.upstreams."opencode-go".type == "opencode-go"
           && megamanx.myConfig.bifrost.upstreams."opencode-go".apiKeyFile == ".pi/agent/secrets/opencode-go-apikey"
+          && builtins.length megamanx.myConfig.bifrost.upstreams.omlx.models == 17
+          && builtins.elem "mlx-community--GLM-4.7-Flash-4bit" megamanx.myConfig.bifrost.upstreams.omlx.models
+          && builtins.elem "qwen3.8-27b" megamanx.myConfig.bifrost.upstreams.omlx.models
+          && !(builtins.elem "mlx-community--Qwen3-Embedding-4B-4bit-DWQ" megamanx.myConfig.bifrost.upstreams.omlx.models)
+          && builtins.elem "omlx" megamanx.myConfig.bifrost.auth.additionalVirtualKeys.zero.providers
+          && builtins.elem "opencode-go" megamanx.myConfig.bifrost.auth.additionalVirtualKeys.zero.providers
           && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen3.8-27b".contextLength == 64000
           && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen3.8-27b".maxOutputTokens == 30720
           && (megamanx.myConfig.tailscale.serve or {}) == {}
