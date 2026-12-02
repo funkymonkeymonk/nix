@@ -16,6 +16,16 @@
       "start": "bifrost-http =",
       "field": "vendorHash",
       "bootstrap": "final.lib.fakeHash"
+    },
+    {
+      "name": "caddy-src-with-plugins",
+      "derivationPattern": "^caddy-src-with-plugins-.*$",
+      "buildTarget": ".#nixosConfigurations.zero.config.services.caddy.package",
+      "file": "modules/services/caddy/nixos.nix",
+      "start": "caddyPackage = pkgs.caddy.withPlugins",
+      "end": "};",
+      "field": "hash",
+      "bootstrap": "lib.fakeHash"
     }
   ]
 }

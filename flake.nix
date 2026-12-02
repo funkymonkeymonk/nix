@@ -44,7 +44,7 @@
 
     # OpenChamber web workspace for OpenCode. Pinned to the revision in
     # devenv.lock so flake and Machines builds evaluate the same source.
-    openchamber.url = "github:openchamber/openchamber/3853549dff50329d78dcba89a5d6259ea11b6cea";
+    openchamber.url = "github:openchamber/openchamber/72854476764f30779a5b2d1fa911615d6c8a7869";
     openchamber.inputs.nixpkgs.follows = "nixpkgs";
 
     # Pi plugins - extensions and skills for pi coding agent
