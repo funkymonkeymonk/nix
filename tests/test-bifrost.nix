@@ -117,7 +117,7 @@
                 id = "zero-opencode";
                 name = "Zero OpenCode";
                 valueFile = "/run/secrets/bifrost-zero-api-key";
-                providers = ["opencode-go"];
+                providers = ["omlx" "opencode-go"];
               };
             };
           };
@@ -457,7 +457,7 @@ in {
     assert zero_key["name"] == "Zero OpenCode", zero_key
     assert zero_key["value"] == "env.BIFROST_VIRTUAL_KEY_ZERO_API_KEY", zero_key
     assert zero_key["is_active"] is True, zero_key
-    assert {entry["provider"] for entry in zero_key["provider_configs"]} == {"opencode-go"}, zero_key
+    assert {entry["provider"] for entry in zero_key["provider_configs"]} == {"omlx", "opencode-go"}, zero_key
     assert all(entry["allowed_models"] == ["*"] and entry["key_ids"] == ["*"] for entry in zero_key["provider_configs"]), zero_key
     assert "BIFROST_SETUP_TOKEN" in script, script
 

@@ -376,7 +376,7 @@
                 id = "zero-opencode";
                 name = "Zero OpenCode";
                 valueFile = "/var/run/bifrost-zero-api-key";
-                providers = ["opencode-go"];
+                providers = ["omlx" "opencode-go"];
               };
             };
             modelMetadata."omlx/qwen3.8-27b" = {
@@ -390,7 +390,25 @@
                 requestTimeout = 1800;
                 streamIdleTimeoutInSeconds = 1800;
                 maxRetries = 3;
-                models = ["qwen3.8-27b"];
+                models = [
+                  "mlx-community--GLM-4.7-Flash-4bit"
+                  "mlx-community--Qwen3.5-27B-Claude-4.6-Opus-Distilled-MLX-4bit"
+                  "mlx-community--Qwen3.5-9B-OptiQ-4bit"
+                  "mlx-community--Qwen3.6-27B-4bit"
+                  "mlx-community--Qwen3.6-35B-A3B-4bit"
+                  "mlx-community--Qwen3.6-35B-A3B-8bit"
+                  "mlx-community--Qwen3.6-35B-A3B-OptiQ-4bit"
+                  "mlx-community--Qwen3.8-27B-4bit"
+                  "mlx-community--gemma-4-12B-4bit"
+                  "mlx-community--gemma-4-12B-it-4bit"
+                  "mlx-community--gemma-4-12B-it-OptiQ-4bit"
+                  "mlx-community--gemma-4-12B-it-qat-4bit"
+                  "mlx-community--gemma-4-31B-it-OptiQ-4bit"
+                  "mlx-community--gemma-4-31b-it-4bit"
+                  "mlx-community--gemma-4-e4b-it-4bit"
+                  "mlx-community--gemma-4-e4b-it-OptiQ-4bit"
+                  "qwen3.8-27b"
+                ];
               };
               opencode-go = {
                 url = "https://opencode.ai/zen/go";
