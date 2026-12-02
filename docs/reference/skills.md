@@ -24,19 +24,3 @@ Skills come from the pinned public `personal-skills` flake input and install to 
 | `test-driven-development` | Use when implementing any feature or bugfix, before writing implementation code |
 | `using-git-worktrees` | Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback |
 | `using-superpowers` | Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions |
-| `verification-before-completion` | Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always |
-| `writing-plans` | Use when you have a spec or requirements for a multi-step task, before touching code |
-| `writing-skills` | Use when creating new skills, editing existing skills, or verifying skills work before deployment |
-
-## Installation
-
-When `developer`, `creative`, `workstation`, `opencode`, `claude`, or `pi` is
-enabled, Home Manager links complete skill directories to `~/.agents/skills/`.
-The flake lock file pins the source revision. Update it with:
-
-```bash
-nix flake update personal-skills
-```
-
-Run `find ~/.agents/skills -name SKILL.md -print` to list installed skills.
-Add or edit skills in the source repository, update this input, and rebuild.
