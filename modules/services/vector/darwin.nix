@@ -32,6 +32,21 @@
       inputs = ["service_logs"];
       endpoint = lokiEndpoint;
       encoding.codec = "text";
+      # Loki rejects large, uncompressed pushes under sustained load. Gzip and
+      # smaller batches keep each request within the collector's ingest budget;
+      # a request rate cap and bounded retries stop the sink from retrying a
+      # single lost batch indefinitely while the file source keeps reading.
+      compression = "gzip";
+      batch = {
+        max_bytes = 262144;
+        timeout_secs = 5;
+      };
+      request = {
+        rate_limit_num = 5;
+        rate_limit_duration_secs = 1;
+        timeout_secs = 60;
+        retry_attempts = 10;
+      };
       labels = {
         job = "vector";
         host = cfg.hostLabel;

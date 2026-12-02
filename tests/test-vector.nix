@@ -56,6 +56,32 @@
     }).config;
 
   vectorRemoteConfig = vectorRemoteDestination.myConfig.vector.generatedConfig;
+
+  vectorOmlxGlobs =
+    (lib.evalModules {
+      modules =
+        stubs.vector
+        ++ [
+          {
+            options.networking.hostName = lib.mkOption {
+              type = lib.types.str;
+              default = "MegamanX";
+            };
+            config.myConfig.users = [{name = "monkey";}];
+            config.networking.hostName = "MegamanX";
+            config.myConfig.vector = {
+              enable = true;
+              logGlobs = [
+                "/tmp/*.log"
+                "/Users/monkey/Library/Logs/omlx/*.log"
+                "/Users/monkey/.omlx/logs/*.log"
+              ];
+            };
+          }
+        ];
+    }).config;
+
+  vectorOmlxConfig = vectorOmlxGlobs.myConfig.vector.generatedConfig;
 in {
   vectorOptionsTest = pkgs.runCommand "test-vector-options" {} ''
     echo "=== Testing Vector Option Defaults ==="
@@ -129,7 +155,47 @@ in {
       echo "  FAIL: Darwin Loki sink must emit the configured host label"; exit 1
     fi
 
+    if grep -Fq '"compression":"gzip"' "$CONFIG"; then
+      echo "  Loki sink compresses batches: OK"
+    else
+      echo "  FAIL: Loki sink must compress batches"; exit 1
+    fi
+
+    if grep -Fq '"max_bytes":262144' "$CONFIG"; then
+      echo "  Loki sink caps batch size: OK"
+    else
+      echo "  FAIL: Loki sink must cap batch size"; exit 1
+    fi
+
+    if grep -Fq '"rate_limit_num":5' "$CONFIG"; then
+      echo "  Loki sink rate limit is bounded: OK"
+    else
+      echo "  FAIL: Loki sink must bound its request rate"; exit 1
+    fi
+
+    if grep -Fq '"retry_attempts":10' "$CONFIG"; then
+      echo "  Loki sink retries are bounded: OK"
+    else
+      echo "  FAIL: Loki sink must bound retries"; exit 1
+    fi
+
     echo "All Vector generated config tests passed"
+    touch $out
+  '';
+
+  vectorOmlxGlobsTest = pkgs.runCommand "test-vector-omlx-globs" {} ''
+    echo "=== Testing Vector oMLX log globs ==="
+
+    CONFIG=${vectorOmlxConfig}
+
+    if grep -Fq '/Users/monkey/Library/Logs/omlx/*.log' "$CONFIG" \
+      && grep -Fq '/Users/monkey/.omlx/logs/*.log' "$CONFIG"; then
+      echo "  oMLX log globs reach the generated file source: OK"
+    else
+      echo "  FAIL: generated config must include both oMLX log globs"; exit 1
+    fi
+
+    echo "All Vector oMLX glob tests passed"
     touch $out
   '';
 }
