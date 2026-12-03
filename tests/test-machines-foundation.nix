@@ -91,7 +91,7 @@
   openchamberOpencodeInputName = (openchamberNode.inputs or {}).opencode or "";
   openchamberOpencodeNode = (lock.nodes or {}).${openchamberOpencodeInputName} or {};
   openchamberExpectedOpencodeRef =
-    (((openchamberLock.nodes or {}).opencode or {}).original.ref or "");
+    ((openchamberLock.nodes or {}).opencode or {}).original.ref or "";
   openchamberOpencodePinMatches =
     openchamberLockExists
     && openchamberExpectedOpencodeRef != ""
