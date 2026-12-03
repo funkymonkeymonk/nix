@@ -155,6 +155,10 @@
         (self.nixosConfigurations.drlight.extendModules {
           modules = [{myConfig.mediaManagement.radarr.transmission.enable = lib.mkForce false;}];
         }).config;
+      drlightWithLidarrTransmissionDisabled =
+        (self.nixosConfigurations.drlight.extendModules {
+          modules = [{myConfig.mediaManagement.lidarr.transmission.enable = lib.mkForce false;}];
+        }).config;
       drlightWithMylarSettingsManagementDisabled =
         (self.nixosConfigurations.drlight.extendModules {
           modules = [{services.mylar3.manageSettingsFile = false;}];
@@ -222,6 +226,8 @@
       ultraSpaceGuardCommand = ultraSpaceGuardService.script or (ultraSpaceGuardServiceConfig.ExecStart or "");
       ultraSpaceGuardTimer = drlight.systemd.timers.ultra-media-space-guard or {};
       ultraSpaceGuardTimerConfig = ultraSpaceGuardTimer.timerConfig or {};
+      lidarrMediaSyncTimer = drlight.systemd.timers.lidarr-media-config-sync or {};
+      lidarrMediaSyncTimerConfig = lidarrMediaSyncTimer.timerConfig or {};
       disabledSpaceGuardTimer = drlightWithSpaceGuardDisabled.systemd.timers.ultra-media-space-guard or {};
       drlightAssertionResults = map (assertion: assertion.assertion) drlight.assertions;
       invalidSpaceGuardThresholdAssertionResults = map (assertion: assertion.assertion) drlightWithInvalidSpaceGuardThresholds.assertions;
@@ -586,6 +592,8 @@
         ${lib.concatMapStringsSep "\n" (app: ''
           ${checkTrue "${app} has an API reconciliation unit" (builtins.hasAttr "${app}-media-config-sync" drlight.systemd.services)}
         '') ["radarr" "sonarr" "lidarr" "bazarr"]}
+        ${checkTrue "Lidarr download-client reconciliation has an hourly retry timer" (builtins.elem "timers.target" (lidarrMediaSyncTimer.wantedBy or []) && (lidarrMediaSyncTimerConfig.OnCalendar or null) == "hourly" && (lidarrMediaSyncTimerConfig.Unit or null) == "lidarr-media-config-sync.service")}
+        ${checkFalse "Lidarr retry timer is absent when its Transmission integration is disabled" (builtins.elem "timers.target" ((drlightWithLidarrTransmissionDisabled.systemd.timers.lidarr-media-config-sync or {}).wantedBy or []))}
         ${checkTrue "Arr reconciliation imports its packaged shared Python helpers" (lib.hasInfix "media-app-reconciliation-scripts/servarr_reconcile.py" (drlight.systemd.services.radarr-media-config-sync.serviceConfig.ExecStart or ""))}
         ${checkTrue "Radarr admin auth reconciliation remains enabled without its Transmission client" (drlightWithRadarrAuthOnly.systemd.services ? radarr-media-config-sync)}
         ${checkTrue "auth-only Radarr reconciliation cannot read Transmission secrets" (builtins.elem "media-auth-radarr" (drlightWithRadarrAuthOnly.systemd.services.radarr-media-config-sync.serviceConfig.SupplementaryGroups or []) && !(builtins.elem "media-management-secrets" (drlightWithRadarrAuthOnly.systemd.services.radarr-media-config-sync.serviceConfig.SupplementaryGroups or [])))}

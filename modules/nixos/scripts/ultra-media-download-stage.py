@@ -1674,11 +1674,14 @@ def _stage_from_runtime_files_locked(
         )
 
         try:
-            from transmission_rpc import TransmissionRPC
+            from transmission_rpc import TransmissionRPC, TransmissionRPCError
+        except ImportError:
+            raise StagingConfigurationError("runtime_dependency_unavailable") from None
 
-            rpc = TransmissionRPC(rpc_url, rpc_username, rpc_password)
+        rpc = TransmissionRPC(rpc_url, rpc_username, rpc_password)
+        try:
             torrents = rpc.get_torrents()
-        except Exception:
+        except TransmissionRPCError:
             raise StagingConfigurationError("rpc_unavailable") from None
 
         library_statuses = {}

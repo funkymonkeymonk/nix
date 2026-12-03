@@ -265,6 +265,8 @@
     lib.nameValuePair "${name}-media-config-sync" (arrServiceConfig name service))
   arrServices;
 
+  lidarrTransmissionEnabled = mediaCfg.lidarr.transmission.enable;
+
   groups = lib.genAttrs (
     map (name: "${name}-api") (builtins.attrNames arrServices)
     ++ ["bazarr-api" mediaSecretsGroup]
@@ -374,5 +376,17 @@ in {
         jellyfin-admin-auth = jellyfinAuthService;
       })
     ];
+
+    systemd.timers.lidarr-media-config-sync = lib.mkIf lidarrTransmissionEnabled {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = "hourly";
+        Persistent = false;
+        RandomizedDelaySec = "5m";
+        AccuracySec = "1min";
+        DeferReactivation = true;
+        Unit = "lidarr-media-config-sync.service";
+      };
+    };
   };
 }

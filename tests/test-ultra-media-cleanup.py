@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 import unittest
-from contextlib import contextmanager, nullcontext, redirect_stdout
+from contextlib import contextmanager, nullcontext, redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -3603,6 +3603,20 @@ class SyncOrchestrationTests(unittest.TestCase):
         self.assertEqual(cleanup_called, [])
         self.assertEqual(result["summary"]["run_status"], "busy")
 
+    def test_sync_cycle_skips_cleanup_and_reports_deferred_when_rpc_is_unavailable(self):
+        sync = load_sync_module()
+        cleanup_called = []
+
+        result = sync.run_sync_cycle(
+            lambda: {"status": "deferred", "reason": "rpc_unavailable"},
+            lambda: (cleanup_called.append(True) or {}),
+        )
+
+        self.assertEqual(cleanup_called, [])
+        self.assertEqual(result["summary"]["staging_status"], "deferred")
+        self.assertEqual(result["summary"]["cleanup_status"], "skipped")
+        self.assertEqual(result["summary"]["run_status"], "deferred")
+
     def test_sync_cycle_stages_then_cleans_and_emits_aggregate_summary(self):
         sync = load_sync_module()
         events = []
@@ -3739,9 +3753,7 @@ class SyncOrchestrationTests(unittest.TestCase):
         with patch.object(
             sync,
             "_load_runtime_module",
-            side_effect=lambda name, _filename: (
-                stage_module if name == "ultra_media_download_stage" else cleanup_module
-            ),
+            side_effect=lambda name, _filename: stage_module if name == "ultra_media_download_stage" else cleanup_module,
         ):
             with redirect_stdout(output):
                 status = sync.main([
@@ -3764,6 +3776,95 @@ class SyncOrchestrationTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(summary["cleanup_status"], "failed")
         self.assertEqual(summary["run_status"], "failed")
+
+    def test_main_defers_rpc_outage_without_running_cleanup_or_failing_unit(self):
+        sync = load_sync_module()
+        output = io.StringIO()
+        errors = io.StringIO()
+        cleanup_calls = []
+
+        def unavailable_stage(*_args, **_kwargs):
+            raise staging.StagingConfigurationError("rpc_unavailable")
+
+        stage_module = SimpleNamespace(
+            RUNTIME_ROOT="/run/ultra-media",
+            StagingConfigurationError=staging.StagingConfigurationError,
+            _stage_from_runtime_files=unavailable_stage,
+        )
+        cleanup_module = SimpleNamespace(
+            run_runtime_cleanup=lambda *_args, **_kwargs: cleanup_calls.append(True) or {}
+        )
+        with patch.object(
+            sync,
+            "_load_runtime_module",
+            side_effect=lambda name, _filename: stage_module if name == "ultra_media_download_stage" else cleanup_module,
+        ):
+            with redirect_stdout(output), redirect_stderr(errors):
+                status = sync.main([
+                    "--rpc-url", "/run/secrets/rpc-url",
+                    "--download-root", "/run/secrets/download-root",
+                    "--ssh-host", "/run/secrets/ssh-host",
+                    "--ssh-username", "/run/secrets/ssh-username",
+                    "--known-hosts", "/run/secrets/known-hosts",
+                    "--ssh-key", "/run/secrets/ssh-key",
+                    "--rpc-username", "/run/secrets/rpc-username",
+                    "--rpc-password", "/run/secrets/rpc-password",
+                    "--ssh", "ssh",
+                    "--ssh-keygen", "ssh-keygen",
+                    "--rsync", "rsync",
+                    "--cleanup-enabled",
+                ])
+
+        events = [json.loads(line) for line in output.getvalue().splitlines()]
+        summary = next(event for event in events if event.get("event") == "sync_run_summary")
+        self.assertEqual(status, 0)
+        self.assertEqual(cleanup_calls, [])
+        self.assertEqual(summary["run_status"], "deferred")
+        self.assertIn("WARNING", errors.getvalue())
+        self.assertNotIn("/run/secrets", output.getvalue() + errors.getvalue())
+
+    def test_main_does_not_classify_unexpected_staging_errors_as_rpc_outages(self):
+        sync = load_sync_module()
+        output = io.StringIO()
+        cleanup_calls = []
+
+        def unexpected_stage(*_args, **_kwargs):
+            raise RuntimeError("unexpected staging defect")
+
+        stage_module = SimpleNamespace(
+            RUNTIME_ROOT="/run/ultra-media",
+            StagingConfigurationError=staging.StagingConfigurationError,
+            _stage_from_runtime_files=unexpected_stage,
+        )
+        cleanup_module = SimpleNamespace(
+            run_runtime_cleanup=lambda *_args, **_kwargs: cleanup_calls.append(True) or {}
+        )
+        with patch.object(
+            sync,
+            "_load_runtime_module",
+            side_effect=lambda name, _filename: stage_module if name == "ultra_media_download_stage" else cleanup_module,
+        ):
+            with redirect_stdout(output):
+                status = sync.main([
+                    "--rpc-url", "/run/secrets/rpc-url",
+                    "--download-root", "/run/secrets/download-root",
+                    "--ssh-host", "/run/secrets/ssh-host",
+                    "--ssh-username", "/run/secrets/ssh-username",
+                    "--known-hosts", "/run/secrets/known-hosts",
+                    "--ssh-key", "/run/secrets/ssh-key",
+                    "--rpc-username", "/run/secrets/rpc-username",
+                    "--rpc-password", "/run/secrets/rpc-password",
+                    "--ssh", "ssh",
+                    "--ssh-keygen", "ssh-keygen",
+                    "--rsync", "rsync",
+                    "--cleanup-enabled",
+                ])
+
+        events = [json.loads(line) for line in output.getvalue().splitlines()]
+        failure = next(event for event in events if event.get("event") == "sync_run_failed")
+        self.assertEqual(status, 1)
+        self.assertEqual(cleanup_calls, [])
+        self.assertEqual(failure["reason"], "staging_failed")
 
     def test_sync_cycle_does_not_cleanup_after_fatal_staging_error(self):
         sync = load_sync_module()

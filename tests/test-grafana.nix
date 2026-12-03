@@ -269,10 +269,16 @@ in {
         echo "FAIL: dashboard must use title Ultra Download Staging and retain UID drlight-ultra-media-sync"; exit 1
       fi
 
-       if jq -e '[.panels[].id] | sort == [3, 4, 5, 6, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20]' "$DASHBOARD" > /dev/null; then
+       if jq -e '[.panels[].id] | sort == [3, 4, 5, 6, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21]' "$DASHBOARD" > /dev/null; then
         echo "dashboard contains the manually selected compact panel set: OK"
       else
         echo "FAIL: dashboard panel set must match the manually selected compact layout"; exit 1
+       fi
+
+       if jq -e '[.panels[] | select(.title == "Transmission API health")] as $health | ($health | length) == 1 and ([$health[].targets[]?.expr] | any(contains("ultra_seedbox_download_guard_rpc_success") and contains("ultra_seedbox_download_guard_sample_timestamp_seconds") and contains("180"))) and ([$health[].fieldConfig.defaults.mappings[]?.options] | any(. == {"0":{"text":"Down","color":"red"},"1":{"text":"Up","color":"green"}})) and ([$health[].options.noValue] | any(. == "Unknown"))' "$DASHBOARD" > /dev/null; then
+         echo "dashboard shows fresh Transmission RPC health and treats stale/missing data as unknown: OK"
+       else
+         echo "FAIL: dashboard must show RPC up/down only from a fresh check and map missing data to Unknown"; exit 1
        fi
 
        if jq -e '[.panels[] | select(.title == "Current media sync queue") | .targets[]?.expr] | any(contains("ultra_media_sync_torrent_imported")) and any(contains("ultra_media_sync_torrent_jellyfin")) and any(contains("ultra_media_sync_torrent_eta_seconds"))' "$DASHBOARD" > /dev/null; then

@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from transmission_rpc import TransmissionRPC
+from transmission_rpc import TransmissionRPC, TransmissionRPCError
 
 
 STATE_VERSION = 1
@@ -379,11 +379,36 @@ def run_guard_cycle(
     used_bytes = (
         probe_result.get("used_bytes") if isinstance(probe_result, Mapping) else None
     )
-    if (
-        not isinstance(used_bytes, int)
-        or isinstance(used_bytes, bool)
-        or used_bytes < 0
-    ):
+    probe_success = (
+        isinstance(used_bytes, int)
+        and not isinstance(used_bytes, bool)
+        and used_bytes >= 0
+    )
+    if not probe_success:
+        used_bytes = None
+
+    try:
+        torrents = transmission_rpc.get_torrents()
+    except TransmissionRPCError:
+        failed_state = dict(state)
+        failed_state["rpc_failures_total"] += 1
+        if not probe_success:
+            failed_state["probe_failures_total"] += 1
+        save_guard_state(state_path, failed_state)
+        publish(
+            current_state=failed_state,
+            used_bytes=used_bytes,
+            probe_success=probe_success,
+            rpc_success=False,
+        )
+        return {
+            "status": "deferred" if probe_success else "quota_probe_failed",
+            "active": failed_state["active"],
+            "paused_torrents": len(failed_state["paused_hashes"]),
+            "used_bytes": used_bytes,
+        }
+
+    if not probe_success:
         failed_state = dict(state)
         failed_state["probe_failures_total"] += 1
         save_guard_state(state_path, failed_state)
@@ -391,7 +416,7 @@ def run_guard_cycle(
             current_state=failed_state,
             used_bytes=None,
             probe_success=False,
-            rpc_success=False,
+            rpc_success=True,
         )
         return {
             "status": "quota_probe_failed",
@@ -401,7 +426,6 @@ def run_guard_cycle(
         }
 
     try:
-        torrents = transmission_rpc.get_torrents()
         decision = plan_guard_actions(
             used_bytes,
             torrents,
@@ -417,7 +441,7 @@ def run_guard_cycle(
             current_state=failed_state,
             used_bytes=used_bytes,
             probe_success=True,
-            rpc_success=False,
+            rpc_success=True,
         )
         return {
             "status": "rpc_failed",
@@ -450,7 +474,7 @@ def run_guard_cycle(
             current_state=failed_state,
             used_bytes=used_bytes,
             probe_success=True,
-            rpc_success=False,
+            rpc_success=True,
         )
         return {
             "status": "rpc_failed",
@@ -562,8 +586,10 @@ def main(argv: list[str] | None = None) -> int:
         )
     except Exception:
         result = {"status": "runtime_unavailable"}
+    if result.get("status") == "deferred":
+        print("WARNING: Transmission RPC is unavailable; quota guard is deferred", file=sys.stderr, flush=True)
     print(json.dumps({"event": "seedbox_space_guard", **result}, sort_keys=True, separators=(",", ":")), flush=True)
-    return 0 if result.get("status") == "ok" else 1
+    return 0 if result.get("status") in {"ok", "deferred"} else 1
 
 
 if __name__ == "__main__":

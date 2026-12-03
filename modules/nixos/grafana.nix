@@ -262,6 +262,53 @@
         ];
       }
       {
+        id = 21;
+        title = "Transmission API health";
+        type = "stat";
+        gridPos = {
+          h = 6;
+          w = 6;
+          x = 6;
+          y = 19;
+        };
+        fieldConfig.defaults = {
+          color = {mode = "mapping";};
+          mappings = [
+            {
+              type = "value";
+              options = {
+                "0" = {
+                  text = "Down";
+                  color = "red";
+                };
+                "1" = {
+                  text = "Up";
+                  color = "green";
+                };
+              };
+            }
+          ];
+        };
+        options = {
+          colorMode = "background";
+          graphMode = "none";
+          noValue = "Unknown";
+          reduceOptions = {
+            calcs = ["lastNotNull"];
+            fields = "";
+            values = false;
+          };
+        };
+        targets = [
+          {
+            datasource.type = "prometheus";
+            expr = ''ultra_seedbox_download_guard_rpc_success{job="node",instance="drlight:9100"} and (time() - ultra_seedbox_download_guard_sample_timestamp_seconds{job="node",instance="drlight:9100"} < 180) and (time() - ultra_seedbox_download_guard_sample_timestamp_seconds{job="node",instance="drlight:9100"} >= 0)'';
+            instant = true;
+            refId = "A";
+          }
+        ];
+      }
+      {
         id = 14;
         title = "Sync queue progress";
         type = "timeseries";
