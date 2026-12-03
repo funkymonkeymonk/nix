@@ -49,6 +49,8 @@ def transmission_fields(config: dict[str, Any]) -> tuple[dict[str, Any], str]:
         "username": expand_runtime_secrets(config["username"]),
         "password": expand_runtime_secrets(config["password"]),
     }
+    if not fields["username"] or not fields["password"]:
+        raise ReconciliationError("Transmission RPC credentials are empty")
     if url_base:
         fields["urlBase"] = url_base
 

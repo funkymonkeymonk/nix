@@ -15,4 +15,6 @@
   - `devenv tasks run check:lint` → passed; `devenv tasks run test:eval` → passed; `devenv tasks run test:build-checks` → all checks passed.
   - `git diff --check` → passed.
   - Ruling: Skip Machines plan/apply and live verification — the accepted task scope is code delivery, and deploying would change Drlight outside this local review; the live Transmission dependency is explicitly out of bounds — cost if wrong: the change remains unverified against the live host until a separately authorized deployment.
-- Final review: self-review (no reviewer subagent dispatched; repository instructions prohibit unsolicited delegation).
+- Final review: fresh whole-change review found no Critical/Important issues. One P2 finding (empty Transmission credentials misclassified as outage) fixed with `test_empty_transmission_credentials_fail_before_lidarr_outage_check` RED→GREEN.
+- Post-review-fix validation: focused checks → exit 0; `devenv tasks run check:lint` → passed; `devenv tasks run test:eval` → passed; `devenv tasks run test:build-checks` → all checks passed; `git diff --check` → passed.
+- Final review finding: empty Transmission username/password are now rejected by `transmission_fields()` before the RPC outage classification, so missing credentials are actionable and no RPC query is attempted.

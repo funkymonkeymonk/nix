@@ -344,6 +344,30 @@ class ServarrReconciliationTests(unittest.TestCase):
         self.assertNotIn("seed.example", output.getvalue())
         self.assertNotIn("rpc-secret", output.getvalue())
 
+    def test_empty_transmission_credentials_fail_before_lidarr_outage_check(self):
+        from media_api_reconcile import ReconciliationError
+        from servarr_reconcile import reconcile
+
+        transmission = dict(self.transmission)
+        transmission["username"] = {
+            "secret": write_secret(self.directory, "empty-rpc-user", "")
+        }
+        with running_api(self.state) as server, patch(
+            "transmission_rpc.TransmissionRPC.get_session"
+        ) as get_session:
+            with self.assertRaisesRegex(ReconciliationError, "credentials.*empty"):
+                reconcile(
+                    {
+                        "application": "lidarr",
+                        "baseUrl": f"{server}/api/v1",
+                        "configXml": str(self.config_xml),
+                        "rootFolders": ["/srv/media/music"],
+                        "transmission": transmission,
+                    }
+                )
+
+        get_session.assert_not_called()
+
     def test_lidarr_root_folder_uses_available_default_profiles(self):
         from servarr_reconcile import reconcile
 
