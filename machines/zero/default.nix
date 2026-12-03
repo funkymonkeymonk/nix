@@ -24,6 +24,17 @@ in {
 
   system.stateVersion = "25.05";
 
+  fileSystems."/mnt/steam" = {
+    device = "/dev/disk/by-label/SteamLibrary";
+    fsType = "ext4";
+    options = ["nofail"];
+  };
+
+  systemd.tmpfiles.rules = [
+    "d /mnt/steam 0775 monkey users -"
+    "z /mnt/steam 0775 monkey users -"
+  ];
+
   users.groups.nixbuilder = {};
   users.users.nixbuilder = {
     isSystemUser = true;

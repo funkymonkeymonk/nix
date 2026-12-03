@@ -143,6 +143,36 @@ in {
       touch $out
     '';
 
+  zeroSteamLibraryMountTest =
+    if self == null
+    then
+      pkgs.runCommand "test-zero-steam-library-mount-skipped" {} ''
+        echo "Skipped: self not provided"
+        touch $out
+      ''
+    else let
+      zero = self.nixosConfigurations.zero.config;
+      steamLibrary = zero.fileSystems."/mnt/steam" or {};
+      mountOwnership =
+        builtins.elem "d /mnt/steam 0775 monkey users -" zero.systemd.tmpfiles.rules
+        && builtins.elem "z /mnt/steam 0775 monkey users -" zero.systemd.tmpfiles.rules;
+      mountIsCorrect =
+        (steamLibrary.device or null)
+        == "/dev/disk/by-label/SteamLibrary"
+        && (steamLibrary.fsType or null) == "ext4"
+        && builtins.elem "nofail" (steamLibrary.options or [])
+        && mountOwnership;
+    in
+      pkgs.runCommand "test-zero-steam-library-mount" {} ''
+        echo "=== Testing Zero Steam library mount ==="
+        ${
+          if mountIsCorrect
+          then ''echo "Steam library mount and ownership configuration: OK"''
+          else ''echo "FAIL: Zero must mount the SteamLibrary ext4 filesystem at /mnt/steam and grant monkey write access"; exit 1''
+        }
+        touch $out
+      '';
+
   # Test: Tailscale auto-connect consumes the temporary deployment auth-key
   # file and has no dependency on the static Opnix auth-key secret.
   zeroTailscaleNoOpnixDepTest = let

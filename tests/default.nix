@@ -307,6 +307,7 @@ in
 
     # Zero target tests
     zero-steam-sdl-hidapi-env = testZero.zeroSteamSdlHidapiEnvTest;
+    zero-steam-library-mount = testZero.zeroSteamLibraryMountTest;
     zero-tailscale-no-opnix-dep = testZero.zeroTailscaleNoOpnixDepTest;
     zero-tailscale-no-env-var = testZero.zeroTailscaleNoEnvVarTest;
     zero-tailscale-secret-file = testZero.zeroTailscaleSecretFileTest;
