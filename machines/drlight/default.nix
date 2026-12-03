@@ -73,7 +73,7 @@ in {
           baseURL = "http://megamanx:8081/v1";
           models."omlx/qwen3.8-27b".name = "Qwen3.8 27B (oMLX)";
           dynamicModels = true;
-          onePasswordItem = "Bifrost OpenChamber API Key/credential";
+          onePasswordItem = "op://Opnix/Bifrost OpenChamber API Key/credential";
         };
       };
       nodeExporter.openFirewallInterfaces = ["tailscale0" "eno1"];
@@ -203,6 +203,14 @@ in {
         enable = true;
         defaultVault = "Opnix";
         secrets = {
+          opencodeBifrostApiKey = {
+            reference = "op://Opnix/Bifrost OpenChamber API Key/credential";
+            path = "/home/monkey/.config/opencode/secrets/local-bifrost-apikey";
+            mode = "0600";
+            owner = "monkey";
+            group = "users";
+            services = ["openchamber"];
+          };
           cloudflareApiToken = {
             reference = "Cloudflare DNS API Token/credential";
             path = "/run/secrets/cloudflare-api-token";
