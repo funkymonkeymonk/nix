@@ -349,7 +349,7 @@
       cacheDisk = cacheDisks.cache or {};
       cachePartitions = (cacheDisk.content or {}).partitions or {};
       cacheFilesystem = cachePartitions.cache.content or {};
-      zfsMountpointService = drlight.systemd.services.zfs-media-mountpoints or {};
+      zfsMediaImportService = drlight.systemd.services.zfs-import-media or {};
       localStorageTmpfiles = drlight.systemd.tmpfiles.rules or [];
       localStorageFilesystem = drlight.fileSystems."/srv/local" or {};
       jellyfinUnitConfig = drlight.systemd.services.jellyfin.unitConfig or {};
@@ -846,12 +846,8 @@
           ${checkEqual "drlight boot filesystem is vfat" "vfat" (drlight.fileSystems."/boot".fsType or null)}
            ${checkFalse "ZFS library path is not shadowed by an fstab mount" (drlight.fileSystems ? "/srv/media")}
            ${checkFalse "ZFS parent path is not in the filesystem table" (drlight.fileSystems ? "/media")}
-           ${checkTrue "ZFS parent mountpoint is disabled before automatic mounting" (lib.hasInfix "zfs set mountpoint=none media" (zfsMountpointService.script or "") && builtins.elem "zfs-mount.service" (zfsMountpointService.before or []))}
-           ${checkTrue "ZFS library dataset mounts at the sole /srv/media path" (lib.hasInfix "zfs set mountpoint=/srv/media media/library" (zfsMountpointService.script or ""))}
-           ${checkTrue "ZFS mountpoint setup waits for the imported media pool" (builtins.elem "zfs-import-media.service" (zfsMountpointService.after or []))}
-           ${checkEqual "ZFS pool mounting softly wants mountpoint setup" ["zfs-mount.service"] (zfsMountpointService.wantedBy or [])}
-           ${checkTrue "ZFS mountpoint setup runs before Jellyfin" (builtins.elem "jellyfin.service" (zfsMountpointService.before or []))}
-           ${checkEqual "Jellyfin requires mountpoint setup to succeed" ["jellyfin.service"] (zfsMountpointService.requiredBy or [])}
+            ${checkTrue "media pool mountpoints are set by the import unit before ZFS mounts" (lib.hasInfix "zfs set mountpoint=none media" (zfsMediaImportService.postStart or "") && lib.hasInfix "zfs set mountpoint=/srv/media media/library" (zfsMediaImportService.postStart or "") && builtins.elem "zfs-import.target" (zfsMediaImportService.before or []))}
+            ${checkFalse "media pool mountpoint setup does not add a pre-local-fs mount service" (drlight.systemd.services ? zfs-media-mountpoints)}
            ${checkTrue "Arr staging root is prepared on the media filesystem with group-write and setgid permissions" (lib.hasInfix "install -d -o root -g users -m 2775 /srv/media/.arr-staging" mediaManagementRootScript)}
            ${checkFalse "obsolete NVMe cache staging path is not prepared" (lib.any (rule: lib.hasInfix "/srv/local/cache/ultra" rule) localStorageTmpfiles || lib.hasInfix "/srv/local/cache/ultra" mediaManagementRootScript)}
            ${checkEqual "NVMe machine-specific state directory is prepared" "d /srv/local/state 0750 root root - -" (lib.findFirst (rule: lib.hasInfix "/srv/local/state" rule) null localStorageTmpfiles)}

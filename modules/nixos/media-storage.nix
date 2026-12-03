@@ -2,19 +2,11 @@
   boot.supportedFilesystems = ["zfs"];
   boot.zfs.extraPools = ["media"];
 
-  # Keep the parent pool dataset from mounting over the media/library dataset.
-  # ZFS mounts media/library directly at the service-facing path below.
-  systemd.services.zfs-media-mountpoints = {
-    description = "Set Drlight media ZFS mountpoints";
-    after = ["zfs-import-media.service"];
-    before = ["zfs-mount.service" "jellyfin.service"];
-    wantedBy = ["zfs-mount.service"];
-    requiredBy = ["jellyfin.service"];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-    script = ''
+  # Set the pool and library mountpoints as part of import, before the ZFS
+  # import target allows the later ZFS mount unit to run.
+  systemd.services.zfs-import-media = {
+    before = ["zfs-import.target"];
+    postStart = ''
       ${pkgs.zfs}/sbin/zfs set mountpoint=none media
       ${pkgs.zfs}/sbin/zfs set mountpoint=/srv/media media/library
     '';
