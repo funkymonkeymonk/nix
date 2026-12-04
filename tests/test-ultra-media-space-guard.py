@@ -61,17 +61,17 @@ class FailingTransmissionRPC(FakeTransmissionRPC):
 
     def get_torrents(self):
         if self.failure == "get":
-            raise RuntimeError("synthetic RPC failure")
+            raise guard.TransmissionRPCError("synthetic RPC failure")
         return super().get_torrents()
 
     def stop_torrents(self, hashes):
         if self.failure == "stop":
-            raise RuntimeError("synthetic RPC failure")
+            raise guard.TransmissionRPCError("synthetic RPC failure")
         super().stop_torrents(hashes)
 
     def start_torrents(self, hashes):
         if self.failure == "start":
-            raise RuntimeError("synthetic RPC failure")
+            raise guard.TransmissionRPCError("synthetic RPC failure")
         super().start_torrents(hashes)
 
 
@@ -348,11 +348,84 @@ class SpaceGuardPolicyTests(unittest.TestCase):
                 sample_timestamp_seconds=1_800_000_000,
             )
             state = json.loads(state_path.read_text())
-            self.assertEqual(result["status"], "rpc_failed")
+            self.assertEqual(result["status"], "deferred")
             self.assertEqual(rpc.started, [])
             self.assertTrue(state["active"])
             self.assertEqual(state["paused_hashes"], [first])
             self.assertEqual(state["rpc_failures_total"], 1)
+            self.assertIn("ultra_seedbox_download_guard_rpc_success 0", metrics_path.read_text())
+
+    def test_rpc_query_failure_is_deferred_and_publishes_rpc_health_down(self):
+        runner = self.require_function("run_guard_cycle")
+        writer = self.require_function("save_guard_state")
+        if runner is None or writer is None:
+            return
+        first = "A" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_path = root / "state.json"
+            metrics_path = root / "guard.prom"
+            writer(state_path, initial_state() | {"active": True, "paused_hashes": [first]})
+            rpc = FailingTransmissionRPC([torrent(first, 0, False)], "get")
+            result = runner(
+                lambda: {"used_bytes": RESUME_BELOW - 1},
+                rpc,
+                state_path,
+                metrics_path,
+                pause_at_bytes=PAUSE_AT,
+                resume_below_bytes=RESUME_BELOW,
+                sample_timestamp_seconds=1_800_000_000,
+            )
+
+            self.assertEqual(result["status"], "deferred")
+            self.assertEqual(rpc.started, [])
+            self.assertEqual(rpc.stopped, [])
+            state = json.loads(state_path.read_text())
+            self.assertTrue(state["active"])
+            self.assertEqual(state["paused_hashes"], [first])
+            self.assertEqual(state["rpc_failures_total"], 1)
+            self.assertIn("ultra_seedbox_download_guard_rpc_success 0", metrics_path.read_text())
+
+    def test_quota_probe_failure_does_not_report_transmission_rpc_down(self):
+        runner = self.require_function("run_guard_cycle")
+        if runner is None:
+            return
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = runner(
+                lambda: None,
+                FakeTransmissionRPC([]),
+                root / "state.json",
+                root / "guard.prom",
+                pause_at_bytes=PAUSE_AT,
+                resume_below_bytes=RESUME_BELOW,
+                sample_timestamp_seconds=1_800_000_000,
+            )
+            metrics = (root / "guard.prom").read_text()
+
+        self.assertEqual(result["status"], "quota_probe_failed")
+        self.assertIn("ultra_seedbox_download_guard_rpc_success 1", metrics)
+
+    def test_quota_probe_failure_is_not_hidden_by_simultaneous_rpc_outage(self):
+        runner = self.require_function("run_guard_cycle")
+        if runner is None:
+            return
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = runner(
+                lambda: None,
+                FailingTransmissionRPC([], "get"),
+                root / "state.json",
+                root / "guard.prom",
+                pause_at_bytes=PAUSE_AT,
+                resume_below_bytes=RESUME_BELOW,
+                sample_timestamp_seconds=1_800_000_000,
+            )
+            metrics = (root / "guard.prom").read_text()
+
+        self.assertEqual(result["status"], "quota_probe_failed")
+        self.assertIn("ultra_seedbox_download_guard_rpc_success 0", metrics)
+        self.assertIn("ultra_seedbox_download_guard_probe_success 0", metrics)
 
     def test_failed_stop_keeps_the_guard_active_and_owns_the_target_hash(self):
         runner = self.require_function("run_guard_cycle")
@@ -378,6 +451,7 @@ class SpaceGuardPolicyTests(unittest.TestCase):
             self.assertTrue(state["active"])
             self.assertEqual(state["paused_hashes"], [first])
             self.assertEqual(state["rpc_failures_total"], 1)
+            self.assertIn("ultra_seedbox_download_guard_rpc_success 1", metrics_path.read_text())
 
     def test_failed_resume_keeps_the_guard_state_for_retry(self):
         runner = self.require_function("run_guard_cycle")
@@ -405,6 +479,7 @@ class SpaceGuardPolicyTests(unittest.TestCase):
             self.assertTrue(state["active"])
             self.assertEqual(state["paused_hashes"], [first])
             self.assertEqual(state["rpc_failures_total"], 1)
+            self.assertIn("ultra_seedbox_download_guard_rpc_success 1", metrics_path.read_text())
 
     def test_corrupted_state_prevents_all_rpc_actions(self):
         runner = self.require_function("run_guard_cycle")

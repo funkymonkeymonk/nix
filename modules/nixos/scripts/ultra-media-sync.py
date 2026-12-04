@@ -120,6 +120,17 @@ def run_sync_cycle(
                 "run_status": "busy",
             },
         }
+    if stage_result.get("status") == "deferred":
+        return {
+            "staging": dict(stage_result),
+            "cleanup": {"mode": "skipped"},
+            "summary": {
+                "event": "sync_run_summary",
+                "staging_status": "deferred",
+                "cleanup_status": "skipped",
+                "run_status": "deferred",
+            },
+        }
     cleanup_result = cleanup_runner()
     if not isinstance(cleanup_result, Mapping):
         raise RuntimeError("cleanup_result_unavailable")
@@ -232,27 +243,37 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         def run_stage() -> Mapping[str, Any]:
-            result = staging._stage_from_runtime_files(
-                secret_paths,
-                args.ssh_key,
-                ssh_port=args.ssh_port,
-                ssh_executable=args.ssh,
-                ssh_keygen_executable=args.ssh_keygen,
-                rsync_executable=args.rsync,
-                runtime_root=staging.RUNTIME_ROOT,
-                cleanup_queue_root=args.queue_root if args.cleanup_enabled else None,
-                metrics_path=args.metrics_path,
-                library_status_config={
-                    key: value
-                    for key, value in {
-                        "radarr_url": args.radarr_url,
-                        "sonarr_url": args.sonarr_url,
-                        "lidarr_url": args.lidarr_url,
-                        "jellyfin_url": args.jellyfin_url,
-                    }.items()
-                    if value
-                },
-            )
+            try:
+                result = staging._stage_from_runtime_files(
+                    secret_paths,
+                    args.ssh_key,
+                    ssh_port=args.ssh_port,
+                    ssh_executable=args.ssh,
+                    ssh_keygen_executable=args.ssh_keygen,
+                    rsync_executable=args.rsync,
+                    runtime_root=staging.RUNTIME_ROOT,
+                    cleanup_queue_root=args.queue_root if args.cleanup_enabled else None,
+                    metrics_path=args.metrics_path,
+                    library_status_config={
+                        key: value
+                        for key, value in {
+                            "radarr_url": args.radarr_url,
+                            "sonarr_url": args.sonarr_url,
+                            "lidarr_url": args.lidarr_url,
+                            "jellyfin_url": args.jellyfin_url,
+                        }.items()
+                        if value
+                    },
+                )
+            except staging.StagingConfigurationError as error:
+                if error.reason != "rpc_unavailable":
+                    raise
+                print(
+                    "WARNING: Transmission RPC is unavailable; staging and cleanup are deferred",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                result = {"status": "deferred", "reason": "rpc_unavailable"}
             _emit_json({"event": "staging_run_result", **result})
             return result
 

@@ -3,6 +3,7 @@ import configparser
 import contextlib
 import hashlib
 import http.server
+import io
 import json
 import os
 import pathlib
@@ -13,15 +14,17 @@ import sys
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stderr
 from unittest.mock import patch
 import urllib.parse
-
 
 if len(sys.argv) > 1 and pathlib.Path(sys.argv[1]).is_dir():
     SCRIPT_DIR = pathlib.Path(sys.argv.pop(1))
 else:
     SCRIPT_DIR = pathlib.Path(__file__).parents[1] / "modules" / "nixos" / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
+
+import transmission_rpc
 
 
 class ApiState:
@@ -240,6 +243,10 @@ def write_secret(directory, name, value):
 
 class ServarrReconciliationTests(unittest.TestCase):
     def setUp(self):
+        self.transmission_session = patch(
+            "transmission_rpc.TransmissionRPC.get_session", return_value={"rpc-version": 17}
+        )
+        self.transmission_session.start()
         self.temporary = tempfile.TemporaryDirectory()
         self.directory = pathlib.Path(self.temporary.name)
         self.state = ApiState()
@@ -272,6 +279,7 @@ class ServarrReconciliationTests(unittest.TestCase):
 
     def tearDown(self):
         self.temporary.cleanup()
+        self.transmission_session.stop()
 
     def test_reconciliation_creates_download_client_root_and_remote_mapping(self):
         from servarr_reconcile import reconcile
@@ -303,6 +311,62 @@ class ServarrReconciliationTests(unittest.TestCase):
         self.assertEqual(self.state.remote_path_mappings[0]["remotePath"], "/downloads/complete/")
         self.assertEqual(self.state.remote_path_mappings[0]["localPath"], "/srv/media/.arr-staging/")
         self.assertTrue(all(request[2] == "arr-api-key" for request in self.state.requests))
+
+    def test_transmission_rpc_failure_defers_download_client_but_reconciles_local_settings(self):
+        from servarr_reconcile import reconcile
+
+        username = write_secret(self.directory, "admin-username", "lidarr-admin")
+        password = write_secret(self.directory, "admin-password", "lidarr-secret")
+        output = io.StringIO()
+        with running_api(self.state) as server, patch(
+            "transmission_rpc.TransmissionRPC.get_session",
+            side_effect=transmission_rpc.TransmissionRPCError("unavailable"),
+        ), redirect_stderr(output):
+            reconcile(
+                {
+                    "application": "lidarr",
+                    "baseUrl": f"{server}/api/v1",
+                    "configXml": str(self.config_xml),
+                    "rootFolders": ["/srv/media/music"],
+                    "transmission": self.transmission,
+                    "auth": {
+                        "username": {"secret": username},
+                        "password": {"secret": password},
+                    },
+                }
+            )
+
+        self.assertEqual(self.state.download_clients, [])
+        self.assertEqual(self.state.root_folders[0]["path"], "/srv/media/music")
+        self.assertEqual(self.state.remote_path_mappings[0]["remotePath"], "/downloads/complete/")
+        self.assertEqual(self.state.host_config["username"], "lidarr-admin")
+        self.assertIn("deferred", output.getvalue().casefold())
+        self.assertNotIn("seed.example", output.getvalue())
+        self.assertNotIn("rpc-secret", output.getvalue())
+
+    def test_empty_transmission_credentials_fail_before_lidarr_outage_check(self):
+        from media_api_reconcile import ReconciliationError
+        from servarr_reconcile import reconcile
+
+        transmission = dict(self.transmission)
+        transmission["username"] = {
+            "secret": write_secret(self.directory, "empty-rpc-user", "")
+        }
+        with running_api(self.state) as server, patch(
+            "transmission_rpc.TransmissionRPC.get_session"
+        ) as get_session:
+            with self.assertRaisesRegex(ReconciliationError, "credentials.*empty"):
+                reconcile(
+                    {
+                        "application": "lidarr",
+                        "baseUrl": f"{server}/api/v1",
+                        "configXml": str(self.config_xml),
+                        "rootFolders": ["/srv/media/music"],
+                        "transmission": transmission,
+                    }
+                )
+
+        get_session.assert_not_called()
 
     def test_lidarr_root_folder_uses_available_default_profiles(self):
         from servarr_reconcile import reconcile

@@ -9,6 +9,8 @@ import sys
 import urllib.parse
 from typing import Any
 
+from transmission_rpc import TransmissionRPC, TransmissionRPCError
+
 from media_api_reconcile import (
     ReconciliationError,
     ensure_remote_path_mapping,
@@ -47,6 +49,8 @@ def transmission_fields(config: dict[str, Any]) -> tuple[dict[str, Any], str]:
         "username": expand_runtime_secrets(config["username"]),
         "password": expand_runtime_secrets(config["password"]),
     }
+    if not fields["username"] or not fields["password"]:
+        raise ReconciliationError("Transmission RPC credentials are empty")
     if url_base:
         fields["urlBase"] = url_base
 
@@ -93,16 +97,32 @@ def reconcile(config: dict[str, Any]) -> None:
     if transmission:
         transmission = expand_runtime_secrets(transmission)
         fields, remote_path = transmission_fields(transmission)
+        transmission_available = True
+        if config.get("application") == "lidarr":
+            rpc_url = expand_runtime_secrets(transmission["rpcUrl"])
+            try:
+                TransmissionRPC(
+                    rpc_url,
+                    fields["username"],
+                    fields["password"],
+                ).get_session()
+            except TransmissionRPCError:
+                transmission_available = False
+                print(
+                    "Lidarr reconciliation deferred: Transmission RPC is unavailable; "
+                    "local settings will still be reconciled",
+                    file=sys.stderr,
+                )
 
-        # The RPC endpoint itself is read at runtime from the secret file. Keep
-        # the rest of the Transmission config in a JSON-friendly structure.
-        downloader = {
-            "name": transmission.get("name", "Transmission"),
-            "implementation": "Transmission",
-            "enable": True,
-            "fields": fields,
-        }
-        upsert_download_client(base_url, api_key, downloader)
+        if transmission_available:
+            # Keep the remote-dependent update behind a successful RPC check.
+            downloader = {
+                "name": transmission.get("name", "Transmission"),
+                "implementation": "Transmission",
+                "enable": True,
+                "fields": fields,
+            }
+            upsert_download_client(base_url, api_key, downloader)
 
     for path in config.get("rootFolders", []):
         ensure_root_folder(base_url, api_key, path, config.get("application", ""))
