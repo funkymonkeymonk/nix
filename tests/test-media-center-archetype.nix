@@ -731,9 +731,10 @@
         ${checkTrue "OpenChamber system service is enabled" (openchamberService.enable or false)}
         ${checkEqual "OpenChamber runs as the configured user" "monkey" (openchamberService.user or null)}
         ${checkEqual "OpenChamber listener stays on loopback" "127.0.0.1" (openchamberService.host or null)}
-        ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
-        ${checkEqual "OpenChamber uses a private OpenCode config directory" "/var/lib/openchamber" (openchamberSystemdEnvironment.OPENCODE_CONFIG_DIR or null)}
-        ${checkEqual "OpenChamber owns its private state directory" "openchamber" (openchamberSystemdServiceConfig.StateDirectory or null)}
+         ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
+         ${checkEqual "OpenChamber uses a private OpenCode config directory" "/var/lib/openchamber" (openchamberSystemdEnvironment.OPENCODE_CONFIG_DIR or null)}
+         ${checkEqual "OpenChamber uses its private provider config across projects" "/var/lib/openchamber/opencode.json" (openchamberSystemdEnvironment.OPENCODE_CONFIG or null)}
+         ${checkEqual "OpenChamber owns its private state directory" "openchamber" (openchamberSystemdServiceConfig.StateDirectory or null)}
         ${checkEqual "OpenChamber state directory is private" "0700" (openchamberSystemdServiceConfig.StateDirectoryMode or null)}
         ${checkEqual "OpenChamber gets its UI password through systemd credentials" "ui-password:/run/secrets/openchamber-ui-password" (openchamberSystemdServiceConfig.LoadCredential or null)}
         ${checkEqual "OpenChamber UI password reference uses the Opnix vault" "OpenChamber UI Password/password" (openchamberUiPasswordSecret.reference or null)}
