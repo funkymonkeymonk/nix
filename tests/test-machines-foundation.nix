@@ -80,6 +80,22 @@
   rootNixpkgsInput = (lock.nodes.root.inputs or {}).nixpkgs or "nixpkgs";
   rootNixpkgs = (lock.nodes or {}).${rootNixpkgsInput} or {};
   rootNixpkgsRevision = rootNixpkgs.locked.rev or "";
+  openchamberInputName = (lock.nodes.root.inputs or {}).openchamber or "";
+  openchamberNode = (lock.nodes or {}).${openchamberInputName} or {};
+  openchamberLockPath = "${inputs.openchamber}/flake.lock";
+  openchamberLockExists = builtins.pathExists openchamberLockPath;
+  openchamberLock =
+    if openchamberLockExists
+    then builtins.fromJSON (builtins.readFile openchamberLockPath)
+    else {};
+  openchamberOpencodeInputName = (openchamberNode.inputs or {}).opencode or "";
+  openchamberOpencodeNode = (lock.nodes or {}).${openchamberOpencodeInputName} or {};
+  openchamberExpectedOpencodeRef =
+    ((openchamberLock.nodes or {}).opencode or {}).original.ref or "";
+  openchamberOpencodePinMatches =
+    openchamberLockExists
+    && openchamberExpectedOpencodeRef != ""
+    && (openchamberOpencodeNode.original.ref or null) == openchamberExpectedOpencodeRef;
   devenvNixpkgsMatchesRoot =
     lockExists
     && devenvLockExists
@@ -170,6 +186,7 @@ in {
     echo "=== Testing Machines foundation pin and SecretSpec profiles ==="
     ${assertResult "root flake pins devenv to stable v2.4.0" (lib.hasInfix ''devenv.url = "github:cachix/devenv/v2.4.0";'' flakeText)}
     ${assertResult "flake lock records the v2.4.0 ref" (lockExists && (rootDevenvNode.original.ref or null) == "v2.4.0")}
+    ${assertResult "root lock aligns OpenChamber's OpenCode pin with its embedded lock" openchamberOpencodePinMatches}
     ${assertResult "Devenv project nixpkgs owner, repository, and revision match the root flake lock" devenvNixpkgsMatchesRoot}
     ${assertResult "pinned devenv is selected on every supported platform" outputSelectsPinnedDevenvOnAllPlatforms}
     ${assertResult "Darwin overlay keeps the nixpkgs devenv package" (darwinDevenv == "nixpkgs-darwin-devenv")}
