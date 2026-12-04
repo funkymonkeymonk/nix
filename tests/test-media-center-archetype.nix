@@ -94,6 +94,8 @@
       drlightOpenCodeProvider = lib.attrByPath ["provider" "local-bifrost"] {} drlightOpenCodeSettings;
       drlightOpenCodeProviderOptions = drlightOpenCodeProvider.options or {};
       configuredBifrostProvider = (drlight.myConfig.opencode.providers or {}).local-bifrost or {};
+      drlightOpenCodeModel = drlightOpenCodeSettings.model or null;
+      drlightOpenCodeDisabledProviders = drlightOpenCodeSettings.disabled_providers or [];
       dnsmasqSettings = drlight.services.dnsmasq.settings or {};
       caddyDnsRecords =
         builtins.concatMap
@@ -744,7 +746,11 @@
         ${checkTrue "OpenChamber gets a tailnet DNS record" (builtins.elem "openchamber.home.buildingbananas.com,tailscale0/4" caddyDnsRecords)}
         ${checkTrue "Drlight enables the OpenCode role" drlight.myConfig.roles.opencode.enable}
         ${checkEqual "Drlight OpenCode uses MegamanX over LAN" "megamanx" drlight.myConfig.llmClient.serverHost}
-        ${checkEqual "Drlight OpenCode uses Bifrost's Anthropic route" "http://megamanx:8081/anthropic/v1" (drlightOpenCodeProviderOptions.baseURL or null)}
+        ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible provider" "@ai-sdk/openai-compatible" (drlightOpenCodeProvider.npm or null)}
+        ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible route" "http://megamanx:8081/v1" (drlightOpenCodeProviderOptions.baseURL or null)}
+        ${checkEqual "Drlight OpenCode defaults to the Bifrost OpenCode Go model" "local-bifrost/opencode-go/gpt-6-luna" drlightOpenCodeModel}
+        ${checkTrue "Drlight OpenCode discovers Bifrost models" (drlightOpenCodeProviderOptions.modelsDiscovery.enabled or false)}
+        ${checkTrue "Drlight OpenCode disables the direct OpenCode Go provider" (builtins.elem "opencode-go" drlightOpenCodeDisabledProviders)}
         ${checkEqual "Drlight OpenCode uses the Opnix-managed Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
         ${checkTrue "Drlight OpenCode reads its Bifrost key from an Opnix file" (lib.hasInfix "{file:~/.config/opencode/secrets/local-bifrost-apikey}" (drlightOpenCodeProviderOptions.apiKey or ""))}
 

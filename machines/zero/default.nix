@@ -113,27 +113,10 @@ in {
         providers = lib.mkForce {
           megamanx-bifrost = {
             name = "MegamanX Bifrost";
-            package = "@opencode/ai/providers/openai-compatible";
+            npm = "@ai-sdk/openai-compatible";
             baseURL = "http://megamanx:8081/v1";
             onePasswordItem = "Bifrost Zero API Key/credential";
-            models."opencode-go/gpt-6-luna".name = "GPT-6 Luna";
-            models."omlx/mlx-community--GLM-4.7-Flash-4bit".name = "GLM-4.7 Flash 4bit";
-            models."omlx/mlx-community--Qwen3.5-27B-Claude-4.6-Opus-Distilled-MLX-4bit".name = "Qwen3.5 27B Claude Opus Distilled 4bit";
-            models."omlx/mlx-community--Qwen3.5-9B-OptiQ-4bit".name = "Qwen3.5 9B OptiQ 4bit";
-            models."omlx/mlx-community--Qwen3.6-27B-4bit".name = "Qwen3.6 27B 4bit";
-            models."omlx/mlx-community--Qwen3.6-35B-A3B-4bit".name = "Qwen3.6 35B A3B 4bit";
-            models."omlx/mlx-community--Qwen3.6-35B-A3B-8bit".name = "Qwen3.6 35B A3B 8bit";
-            models."omlx/mlx-community--Qwen3.6-35B-A3B-OptiQ-4bit".name = "Qwen3.6 35B A3B OptiQ 4bit";
-            models."omlx/mlx-community--Qwen3.8-27B-4bit".name = "Qwen3.8 27B 4bit";
-            models."omlx/mlx-community--gemma-4-12B-4bit".name = "Gemma 4 12B 4bit";
-            models."omlx/mlx-community--gemma-4-12B-it-4bit".name = "Gemma 4 12B IT 4bit";
-            models."omlx/mlx-community--gemma-4-12B-it-OptiQ-4bit".name = "Gemma 4 12B IT OptiQ 4bit";
-            models."omlx/mlx-community--gemma-4-12B-it-qat-4bit".name = "Gemma 4 12B IT QAT 4bit";
-            models."omlx/mlx-community--gemma-4-31B-it-OptiQ-4bit".name = "Gemma 4 31B IT OptiQ 4bit";
-            models."omlx/mlx-community--gemma-4-31b-it-4bit".name = "Gemma 4 31B IT 4bit";
-            models."omlx/mlx-community--gemma-4-e4b-it-4bit".name = "Gemma 4 E4B IT 4bit";
-            models."omlx/mlx-community--gemma-4-e4b-it-OptiQ-4bit".name = "Gemma 4 E4B IT OptiQ 4bit";
-            models."omlx/qwen3.8-27b".name = "Qwen3.8 27B";
+            dynamicModels = true;
           };
         };
       };

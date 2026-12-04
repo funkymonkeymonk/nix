@@ -276,7 +276,13 @@ in {
       touch $out
     '';
   # Test: OpenCode uses MegamanX Bifrost by default while Pi keeps its direct Go provider.
-  zeroCloudOnlyConfigTest =
+  zeroCloudOnlyConfigTest = let
+    zeroOpenCodeSettings =
+      if self == null
+      then {}
+      else self.nixosConfigurations.zero.config.home-manager.users.monkey.programs.opencode.settings;
+    bifrostProvider = zeroOpenCodeSettings.provider.megamanx-bifrost or {};
+  in
     pkgs.runCommand "test-zero-cloud-only-config"
     {}
     ''
@@ -284,10 +290,16 @@ in {
 
       # OpenCode uses GPT-6 Luna through the MegamanX Bifrost provider.
       ${assertContainsStr "Bifrost cloud default model" ''model = "megamanx-bifrost/opencode-go/gpt-6-luna"'' zeroConfigText}
-      ${assertContainsStr "Bifrost provider package" ''package = "@opencode/ai/providers/openai-compatible"'' zeroConfigText}
+      ${assertContainsStr "Bifrost legacy provider package" ''npm = "@ai-sdk/openai-compatible"'' zeroConfigText}
       ${assertContainsStr "MegamanX Bifrost endpoint" ''baseURL = "http://megamanx:8081/v1"'' zeroConfigText}
       ${assertContainsStr "Zero-specific Bifrost credential" ''onePasswordItem = "Bifrost Zero API Key/credential"'' zeroConfigText}
-      ${assertContainsStr "oMLX GLM model is selectable through Bifrost" ''models."omlx/mlx-community--GLM-4.7-Flash-4bit".name = "GLM-4.7 Flash 4bit"'' zeroConfigText}
+      ${assertContainsStr "Zero dynamically discovers Bifrost models" "dynamicModels = true" zeroConfigText}
+      ${assertNotContainsStr "Zero does not maintain a static Bifrost model list" "models.\"omlx/" zeroConfigText}
+      ${
+        if (bifrostProvider.options.modelsDiscovery.enabled or false) && bifrostProvider.options.modelsDiscovery.endpoint == "/v1/models" && bifrostProvider.options.modelsDiscovery.modelInfoFormat == "bifrost"
+        then ''echo "  generated provider discovers Bifrost models: OK"''
+        else ''echo "FAIL: generated Bifrost model discovery is not configured"; exit 1''
+      }
       ${assertNotContainsStr "OpenCode does not use its direct Go key" ''onePasswordItem = "OpenCode Service Account - Zero/credential"'' zeroConfigText}
       ${assertNotContainsStr "Pi does not pin the old global model" ''defaultModel = "gpt-5.6-luna"'' zeroConfigText}
       # Zero does not host a local oMLX inference service.

@@ -64,11 +64,13 @@ in {
         serverHost = "megamanx";
         serverPort = "8081";
       };
+      opencode.model = "local-bifrost/opencode-go/gpt-6-luna";
+      opencode.disabledProviders = ["opencode-go"];
       opencode.providers = lib.mkForce {
         local-bifrost = {
           name = "MegamanX Bifrost";
-          npm = "@ai-sdk/anthropic";
-          baseURL = "http://megamanx:8081/anthropic/v1";
+          npm = "@ai-sdk/openai-compatible";
+          baseURL = "http://megamanx:8081/v1";
           models."omlx/qwen3.8-27b".name = "Qwen3.8 27B (oMLX)";
           dynamicModels = true;
           onePasswordItem = "Bifrost OpenChamber API Key/credential";
