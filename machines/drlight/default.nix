@@ -45,6 +45,7 @@ in {
     after = ["opnix-secrets.service"];
     requires = ["opnix-secrets.service"];
     environment.OPENCODE_CONFIG_DIR = lib.mkForce "/var/lib/openchamber";
+    environment.OPENCODE_CONFIG = lib.mkForce "/var/lib/openchamber/opencode.json";
     serviceConfig = {
       StateDirectory = "openchamber";
       StateDirectoryMode = "0700";
