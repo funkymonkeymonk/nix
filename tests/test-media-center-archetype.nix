@@ -87,6 +87,8 @@
       openchamberVirtualHostConfig = openchamberVirtualHost.extraConfig or "";
       onepasswordSecrets = drlight.myConfig.onepassword.secrets or {};
       openchamberUiPasswordSecret = onepasswordSecrets.openchamberUiPassword or {};
+      opencodeBifrostKeySecret = onepasswordSecrets.opencodeBifrostApiKey or {};
+      opencodeBifrostOpnixSecret = (drlight.services.onepassword-secrets.secrets or {}).opencodeBifrostApiKey or {};
       homeManagerUsers = (drlight.home-manager or {}).users or {};
       drlightHomeUser = homeManagerUsers.monkey or {};
       drlightHomePrograms = drlightHomeUser.programs or {};
@@ -742,7 +744,11 @@
         ${checkEqual "OpenChamber listener stays on loopback" "127.0.0.1" (openchamberService.host or null)}
         ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
         ${checkEqual "OpenChamber gets its UI password through systemd credentials" "ui-password:/run/secrets/openchamber-ui-password" (openchamberSystemdServiceConfig.LoadCredential or null)}
-           ${checkEqual "OpenChamber UI password reference uses the Opnix vault" "OpenChamber UI Password/password" (openchamberUiPasswordSecret.reference or null)}
+         ${checkEqual "OpenChamber UI password reference uses the Opnix vault" "OpenChamber UI Password/password" (openchamberUiPasswordSecret.reference or null)}
+         ${checkEqual "OpenCode Bifrost key uses the explicit Opnix vault reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (opencodeBifrostKeySecret.reference or null)}
+         ${checkEqual "OpenCode Bifrost key is written to its configured secret path" "/home/monkey/.config/opencode/secrets/local-bifrost-apikey" (opencodeBifrostKeySecret.path or null)}
+         ${checkEqual "System Opnix receives the OpenCode Bifrost key reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (opencodeBifrostOpnixSecret.reference or null)}
+         ${checkEqual "System Opnix writes the OpenCode Bifrost key to its configured path" "/home/monkey/.config/opencode/secrets/local-bifrost-apikey" (opencodeBifrostOpnixSecret.path or null)}
            ${checkEqual "OpenChamber UI password is provided to the service" "/run/secrets/openchamber-ui-password" (openchamberService.uiPasswordFile or null)}
            ${checkTrue "OpenChamber waits for OpNix secrets" (builtins.elem "opnix-secrets.service" (openchamberSystemdService.after or []) && builtins.elem "opnix-secrets.service" (openchamberSystemdService.requires or []))}
            ${checkEqual "OpenChamber waits for its password file" "/run/secrets/openchamber-ui-password" (openchamberSystemdService.unitConfig.ConditionPathExists or null)}
@@ -759,7 +765,7 @@
         ${checkEqual "Drlight OpenCode defaults to the Bifrost OpenCode Go model" "local-bifrost/opencode-go/gpt-6-luna" drlightOpenCodeModel}
         ${checkTrue "Drlight OpenCode discovers Bifrost models" (drlightOpenCodeProviderOptions.modelsDiscovery.enabled or false)}
         ${checkTrue "Drlight OpenCode disables the direct OpenCode Go provider" (builtins.elem "opencode-go" drlightOpenCodeDisabledProviders)}
-        ${checkEqual "Drlight OpenCode uses the Opnix-managed Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
+         ${checkEqual "Drlight OpenCode uses the explicit Opnix Bifrost virtual key reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
         ${checkTrue "Drlight OpenCode reads its Bifrost key from an Opnix file" (lib.hasInfix "{file:~/.config/opencode/secrets/local-bifrost-apikey}" (drlightOpenCodeProviderOptions.apiKey or ""))}
 
         if [ "$failures" -ne 0 ]; then exit 1; fi
