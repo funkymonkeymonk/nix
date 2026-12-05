@@ -381,7 +381,7 @@ in {
         };
       });
       default = {};
-      description = "Upstream model servers to proxy through Bifrost. Each key becomes the provider prefix for model routing (e.g., 'omlx' → model 'omlx/qwen3.8-27b')";
+      description = "Upstream model servers to proxy through Bifrost. Each key becomes the provider prefix for model routing (e.g., 'omlx' → model 'omlx/qwen4-35b-a3b')";
     };
 
     auth = mkOption {

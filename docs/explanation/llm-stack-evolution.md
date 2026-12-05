@@ -16,4 +16,4 @@ The current design separates inference from routing:
 
 This separation keeps model-serving changes local to oMLX while preserving a
 stable OpenAI-compatible client endpoint. The configured model alias is
-`omlx/qwen3.8-27b`.
+`omlx/qwen4-35b-a3b`.

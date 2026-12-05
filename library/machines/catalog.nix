@@ -379,7 +379,7 @@
                 providers = ["omlx" "opencode-go"];
               };
             };
-            modelMetadata."omlx/qwen3.8-27b" = {
+            modelMetadata."omlx/qwen4-35b-a3b" = {
               contextLength = 64000;
               maxOutputTokens = 30720;
             };
@@ -398,7 +398,7 @@
                   "mlx-community--Qwen3.6-35B-A3B-4bit"
                   "mlx-community--Qwen3.6-35B-A3B-8bit"
                   "mlx-community--Qwen3.6-35B-A3B-OptiQ-4bit"
-                  "mlx-community--Qwen3.8-27B-4bit"
+                  "mlx-community--Qwen4-35B-A3B-4bit"
                   "mlx-community--gemma-4-12B-4bit"
                   "mlx-community--gemma-4-12B-it-4bit"
                   "mlx-community--gemma-4-12B-it-OptiQ-4bit"
@@ -407,7 +407,7 @@
                   "mlx-community--gemma-4-31b-it-4bit"
                   "mlx-community--gemma-4-e4b-it-4bit"
                   "mlx-community--gemma-4-e4b-it-OptiQ-4bit"
-                  "qwen3.8-27b"
+                  "qwen4-35b-a3b"
                 ];
               };
               opencode-go = {

@@ -35,8 +35,8 @@ in {
       npm = "@ai-sdk/anthropic";
       apiKey = "bifrost-local";
       baseURL = "http://${host}:${bifrostPort}/anthropic/v1";
-      models."omlx/qwen3.8-27b" = {
-        name = "Qwen3.8 27B (oMLX)";
+      models."omlx/qwen4-35b-a3b" = {
+        name = "Qwen4 35B A3B (oMLX)";
       };
       dynamicModels = true;
     };

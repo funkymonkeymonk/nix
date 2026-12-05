@@ -1147,7 +1147,7 @@ in {
 
         BIFROST_URL="''${BIFROST_URL:-http://bifrost.internal/v1}"
         OMLX_URL="''${OMLX_URL:-http://localhost:8300/v1}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         TIMEOUT="''${TIMEOUT:-120}"
 
         echo "=== LLM Stack Smoke Test ==="
@@ -1192,10 +1192,10 @@ in {
         set -euo pipefail
 
         BASE_URL="''${BASE_URL:-http://localhost:8300/v1/chat/completions}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         TOKENIZER="''${TOKENIZER:-}"
         case "$MODEL" in
-           qwen3.8-27b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen3.8-27B-4bit}" ;;
+           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
           gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
           gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
           *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
@@ -1227,10 +1227,10 @@ in {
         set -euo pipefail
 
         BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         TOKENIZER="''${TOKENIZER:-}"
         case "$MODEL" in
-           qwen3.8-27b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen3.8-27B-4bit}" ;;
+           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
           gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
           gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
           *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
@@ -1262,10 +1262,10 @@ in {
         set -euo pipefail
 
         BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         TOKENIZER="''${TOKENIZER:-}"
         case "$MODEL" in
-           qwen3.8-27b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen3.8-27B-4bit}" ;;
+           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
           gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
           gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
           *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
@@ -1297,7 +1297,7 @@ in {
         set -euo pipefail
 
         API_BASE="''${API_BASE:-http://localhost:8300/v1}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/lighteval-gsm8k}"
         MAX_SAMPLES="''${MAX_SAMPLES:-50}"
 
@@ -1356,7 +1356,7 @@ in {
         set -euo pipefail
 
         BASE_URL="''${BASE_URL:-http://localhost:8300/v1}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         SPLIT="''${SPLIT:-instruct}"
         SUBSET="''${SUBSET:-hard}"
         ID_RANGE="''${ID_RANGE:-0-3}"
@@ -1391,7 +1391,7 @@ in {
 
         export OPENAI_BASE_URL="''${OPENAI_BASE_URL:-http://localhost:8300/v1}"
         export OPENAI_API_KEY="''${OPENAI_API_KEY:-sk-local}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         EVAL="''${EVAL:-test-match}"
         OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/openai-evals}"
 
@@ -1408,7 +1408,7 @@ in {
       exec = ''
         set -euo pipefail
         API_URL="''${API_URL:-http://localhost:8300/v1/chat/completions}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         LIMIT="''${LIMIT:-10}"
         OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/evalscope-arc}"
         mkdir -p "$OUTPUT_DIR"
@@ -1433,7 +1433,7 @@ in {
         set -euo pipefail
 
         BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen3.8-27b}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
         LIMIT="''${LIMIT:-5}"
         MAX_TOKENS="''${MAX_TOKENS:-256}"
         OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/humaneval-mbpp}"

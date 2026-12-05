@@ -32,8 +32,8 @@ Nix does not need a fixed LAN address. LAN clients must use Drlight's dnsmasq fo
 addresses. OpenChamber stays bound to loopback behind Caddy, with its UI password
 stored in Opnix. Its Caddy route uses `flush_interval -1` for live SSE updates.
 
-The model is fetched and exposed by Nix at the stable alias `qwen3.8-27b`.
-Bifrost exposes it as `omlx/qwen3.8-27b`.
+The model is fetched and exposed by Nix at the stable alias `qwen4-35b-a3b`.
+Bifrost exposes it as `omlx/qwen4-35b-a3b`.
 
 ## oMLX
 
@@ -85,7 +85,7 @@ sudo launchctl print system/com.bifrost.service
 curl http://127.0.0.1:8081/health
 ```
 
-Use `omlx/qwen3.8-27b` as the model ID through Bifrost. Bifrost also exposes
+Use `omlx/qwen4-35b-a3b` as the model ID through Bifrost. Bifrost also exposes
 OpenCode Go's subscription models under the `opencode-go/` prefix. Bifrost reads
 the OpenCode Go upstream credential from the existing Pi/Opnix secret file. The
 client-facing virtual key is a separate Opnix secret; do not put either value in
@@ -108,7 +108,7 @@ Inspect the limits that Bifrost advertises:
 ```bash
 curl -s http://127.0.0.1:8081/v1/models \
   -H "x-api-key: $BIFROST_OPENCHAMBER_API_KEY" \
-  | jq '.data[] | select(.id == "omlx/qwen3.8-27b" or (.id | startswith("opencode-go/"))) | {id, context_window, max_output_tokens}'
+  | jq '.data[] | select(.id == "omlx/qwen4-35b-a3b" or (.id | startswith("opencode-go/"))) | {id, context_window, max_output_tokens}'
 ```
 
 Set `BIFROST_OPENCHAMBER_API_KEY` from the Opnix-managed file before running
@@ -148,7 +148,7 @@ cat ~/.omlx/logs/server.log
 If the model is not listed, verify the Nix-managed model link:
 
 ```bash
-readlink ~/.omlx/models/qwen3.8-27b
+readlink ~/.omlx/models/qwen4-35b-a3b
 ```
 
 MegamanX is intentionally Tailscale-disabled in this setup; use the LAN Bifrost

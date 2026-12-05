@@ -116,9 +116,9 @@ judge_model_args: {}
 judge_strategy: auto
 judge_worker_num: 1
 limit: 10
-model: qwen3.8-27b
+model: qwen4-35b-a3b
 model_args: {}
-model_id: qwen3.8-27b
+model_id: qwen4-35b-a3b
 model_task: text_generation
 no_timestamp: true
 repeats: 1

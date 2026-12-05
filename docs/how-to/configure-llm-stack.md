@@ -26,7 +26,7 @@ then configure the target:
 ```
 
 The service installs the upstream oMLX formula and links the Nix-managed
-`Qwen3.8-27B-4bit` model as `qwen3.8-27b`.
+`Qwen4-35B-A3B-4bit` model as `qwen4-35b-a3b`.
 
 ## Enable Bifrost
 
@@ -39,13 +39,13 @@ The service installs the upstream oMLX formula and links the Nix-managed
       type = "openai";
       requestTimeout = 600;
       streamIdleTimeoutInSeconds = 600;
-      models = ["qwen3.8-27b"];
+      models = ["qwen4-35b-a3b"];
     };
   };
 }
 ```
 
-Clients should use `omlx/qwen3.8-27b` through Bifrost.
+Clients should use `omlx/qwen4-35b-a3b` through Bifrost.
 
 ## Verify
 

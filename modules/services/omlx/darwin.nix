@@ -14,7 +14,7 @@
   modelDir = "${darwinHomeDir}/.omlx/models";
   cacheDir = "${darwinHomeDir}/.omlx/cache";
   logDir = "${darwinHomeDir}/.omlx/logs";
-  modelPath = "${pkgs.qwen3_8-27B-mxfp4}";
+  modelPath = "${pkgs.qwen4-35B-A3B-4bit}";
   # oMLX is an ARM-only formula, so it must use Homebrew's native ARM prefix.
   homebrewPrefix = "/opt/homebrew";
   omlxPython = "${homebrewPrefix}/opt/omlx/libexec/bin/python3.11";
@@ -200,9 +200,11 @@ in {
       install -d "${darwinHomeDir}/.omlx"
       chown ${primaryUser}:staff "${darwinHomeDir}/.omlx"
       install -d -o ${primaryUser} -g staff "${modelDir}" "${cacheDir}" "${logDir}" "${darwinHomeDir}/Library/Logs/omlx"
+      # Drop the previous Qwen3.8 alias so oMLX cannot load both checkpoints.
       rm -f "${modelDir}/qwen3.8-27b"
-      ln -s "${modelPath}" "${modelDir}/qwen3.8-27b"
-      chown -h ${primaryUser}:staff "${modelDir}/qwen3.8-27b"
+      rm -f "${modelDir}/qwen4-35b-a3b"
+      ln -s "${modelPath}" "${modelDir}/qwen4-35b-a3b"
+      chown -h ${primaryUser}:staff "${modelDir}/qwen4-35b-a3b"
       if [ -f "${homebrewPrefix}/opt/omlx/libexec/lib/python3.11/site-packages/mlx/lib/libmlx.dylib" ]; then
         /usr/bin/codesign --force --sign - "${homebrewPrefix}/opt/omlx/libexec/lib/python3.11/site-packages/mlx/lib/libmlx.dylib"
       fi
