@@ -340,6 +340,9 @@ assert "cache save is skipped when derivation discovery failed" \
 
 # Test: full validation runs only on the newest main workflow run without
 # realizing the complete Devenv package profile.
+assert "PR workflow is merge-queue ready" \
+  "grep -q '^  merge_group:' '$REPO_ROOT/.github/workflows/pr-validation.yml'"
+
 assert "main workflow cancels superseded runs" \
   "grep -q 'cancel-in-progress: true' \
     '$REPO_ROOT/.github/workflows/main-build.yml'"

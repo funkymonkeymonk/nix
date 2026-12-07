@@ -4,6 +4,7 @@ name: PR Validation
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  merge_group:
   workflow_dispatch:
 env:
   NIX_ACCESS_TOKENS: >-
