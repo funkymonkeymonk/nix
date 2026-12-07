@@ -223,8 +223,8 @@ discover_checks_job="$(extract_job discover-checks)"
 check_planning_step="$(extract_step 'Plan changed PR checks' <<< "$discover_checks_job")"
 assert_exact_line "test-and-validate caps concurrency at exactly six runners" \
   "$test_validate_job" "      max-parallel: 6"
-assert_exact_line "PR planner batches exactly two checks" \
-  "$check_planning_step" "            '{batchSize:2,checkPrefixes:\$prefixes}')"
+assert_exact_line "PR planner batches exactly eight checks" \
+  "$check_planning_step" "            '{batchSize:8,checkPrefixes:\$prefixes}')"
 assert_exact_line "PR check shards keep a twenty-five-minute budget" \
   "$test_validate_job" "    timeout-minutes: 25"
 assert "PR workflow omits full role-package VM tests" \
@@ -251,36 +251,21 @@ assert "PR build jobs use the rate-limit-resistant Hestia cache" \
 assert "Hestia cache outages do not block PR jobs" \
   "awk '/- name: Hestia Nix Cache/ { active=1; steps++; next } active && /continue-on-error: true/ { tolerated++ } active && /upstream-cache-filter:/ { active=0 } END { exit !(steps == 2 && tolerated == 2) }' \
     '$REPO_ROOT/.github/workflows/pr-validation.yml'"
-assert "PR test shard frees runner disk before Nix setup" \
+assert "PR test shard does not waste minutes on manual runner cleanup" \
   "awk '/^  test-and-validate:/,/^  build-report:/' \
     '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | awk '/Free up disk space/ { free=NR } /name: Install Nix/ { install=NR } END { exit !(free && install && free < install) }'"
-assert "PR test shard cleanup removes unused runner toolchains and Docker images" \
-  "awk '/^  test-and-validate:/,/^  build-report:/' \
-    '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | grep -q '/usr/share/dotnet' \
-    && awk '/^  test-and-validate:/,/^  build-report:/' \
-      '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-      | grep -q 'docker system prune -af'"
-assert "PR test shard records disk space after cleanup" \
-  "awk '/^  test-and-validate:/,/^  build-report:/' \
-    '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | grep -q 'df -h'"
-assert "PR VM smoke job frees disk before Nix setup" \
+    | (! grep -Eq 'docker system prune|/usr/share/dotnet|nothing-but-nix')"
+assert "PR VM smoke job reclaims disk with nothing-but-nix before Nix setup" \
   "awk '/^  vm-tests:/,/^  test-and-validate:/' \
     '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | awk '/Free up disk space/ { free=NR } /name: Install Nix/ { install=NR } END { exit !(free && install && free < install) }'"
-assert "PR VM smoke job removes unused runner toolchains and Docker images" \
+    | awk '/wimpysworld\\/nothing-but-nix@v12/ { reclaim=NR } /name: Install Nix/ { install=NR } END { exit !(reclaim && install && reclaim < install) }'"
+assert "PR VM smoke job reclaims disk synchronously for VM builds" \
   "awk '/^  vm-tests:/,/^  test-and-validate:/' \
     '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | grep -q '/usr/share/dotnet' \
+    | grep -q 'witness-carnage: true' \
     && awk '/^  vm-tests:/,/^  test-and-validate:/' \
       '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-      | grep -q 'docker system prune -af'"
-assert "PR VM smoke job reports disk usage after cleanup" \
-  "awk '/^  vm-tests:/,/^  test-and-validate:/' \
-    '$REPO_ROOT/.github/workflows/pr-validation.yml' \
-    | grep -q 'df -h'"
+      | grep -q 'hatchet-protocol: cleave'"
 assert "PR workflow runs CI workflow regression tests" \
   "grep -q 'bash tests/test-ci-workflows.sh' \
   '$REPO_ROOT/.github/workflows/pr-validation.yml'"
