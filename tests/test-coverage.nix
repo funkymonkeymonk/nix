@@ -140,6 +140,9 @@
     "nixos/alertmanager.nix"
     # Tested via the drlight machine evaluation and test-zero.nix.
     "nixos/backup.nix"
+    # Tested via test-nixos-garbage-collection.nix (settings, activation metadata,
+    # retention timer and generation-pruning behavior).
+    "nixos/nix-garbage-collection.nix"
     "nixos/homepage.nix"
     "nixos/tailscale-home-dns.nix"
     "nixos/media-config.nix"

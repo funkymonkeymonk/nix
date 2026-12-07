@@ -13,8 +13,8 @@
   # Reproduce the Devenv Machines NixOS evaluator for machines that Devenv
   # deploys. This keeps the flake output (used by system.autoUpgrade) identical
   # to the system produced by `devenv machines apply`: the same machine module,
-  # facter hardware detection, and Machines recovery/facts modules, without the
-  # flake-only configurationRevision and skills.repository settings.
+  # facter hardware detection, and Machines recovery/facts modules. Keep source
+  # revision metadata in both projections for activation-time generation records.
   mkDevenvNixos = name: machine: let
     facterReport = repoRoot + "/.machines/${name}/facter.json";
     facterModules =
@@ -60,12 +60,20 @@
         };
         specialArgs = machine.extraSpecialArgs;
       };
-  mkDarwin = _: machine:
-    libraryLib.mkDarwinSystem {
-      inherit inputs;
-      inherit (machine) hostname system overrides extraSpecialArgs;
-      modules = [(observabilityInventory.machineModule machine)] ++ machine.modules;
-    };
+  mkDarwin = name: machine:
+    if machine.devenvManaged or false
+    then
+      inputs.nix-darwin.lib.darwinSystem {
+        inherit (machine) system;
+        specialArgs = {inherit inputs;} // (machine.extraSpecialArgs or {}) // {self = inputs.self;};
+        modules = [devenvMachines.${name}."nix-darwin"];
+      }
+    else
+      libraryLib.mkDarwinSystem {
+        inherit inputs;
+        inherit (machine) hostname system overrides extraSpecialArgs;
+        modules = [(observabilityInventory.machineModule machine)] ++ machine.modules;
+      };
 in {
   flake.nixosConfigurations = lib.mapAttrs mkNixos nixosMachines;
   flake.darwinConfigurations = lib.mapAttrs mkDarwin darwinMachines;

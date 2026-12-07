@@ -24,6 +24,11 @@ in rec {
           }
           (mkNixpkgsConfigModule {inherit inputs;})
           (import ../../modules)
+          inputs.determinate.darwinModules.default
+          {
+            determinateNix.enable = true;
+            determinateNix.determinateNixd.garbageCollector.strategy = "automatic";
+          }
           inputs.opnix.darwinModules.default
           ../../modules/common/opnix-darwin-home-secrets.nix
           ../machines/remote-builders.nix

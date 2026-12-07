@@ -87,6 +87,10 @@
           && !(lydia.myConfig.alertmanager.enable or false)
           && lydia.system.stateVersion == 4
           && lydia.system.primaryUser == "monkey"
+          && lydia.determinateNix.enable
+          && lydia.determinateNix.determinateNixd.garbageCollector.strategy == "automatic"
+          && !lydia.nix.enable
+          && lydia.system.configurationRevision == (self.rev or self.dirtyRev or null)
         then ""
         else ''echo "FAIL: Lydia must use the workstation profile and keep SSH available"; exit 1''
     }
