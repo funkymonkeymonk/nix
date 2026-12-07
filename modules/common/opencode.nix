@@ -189,7 +189,7 @@
           model = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            description = "Model for this agent (e.g., omlx/qwen3.8-27b)";
+            description = "Model for this agent (e.g., omlx/qwen4-35b-a3b)";
           };
           prompt = lib.mkOption {
             type = lib.types.str;

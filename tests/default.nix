@@ -181,7 +181,7 @@ in
     ste-linter-package = testPackages.steLinterPackageTest;
 
     # Overlay package build tests (rtk, yaks, pi-coding-agent, bigcodebench, evalscope)
-    overlay-qwen38-mxfp4 = testOverlayPackages.qwen38Mxfp4PackageTest;
+    overlay-qwen4-4bit = testOverlayPackages.qwen4PackageTest;
     overlay-rtk = testOverlayPackages.rtkPackageTest;
     overlay-jj-hooks = testOverlayPackages.jjHooksPackageTest;
     overlay-jellyfin-webhook-plugin = testOverlayPackages.jellyfinWebhookPluginPackageTest;

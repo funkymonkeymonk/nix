@@ -72,7 +72,7 @@ tailnet on HTTP port `8081`. From an authorized tailnet device, verify:
 curl --fail http://megamanx:8081/v1/models
 ```
 
-The response should include the local oMLX model, `omlx/qwen3.8-27b`. Bifrost
+The response should include the local oMLX model, `omlx/qwen4-35b-a3b`. Bifrost
 remains bound to `127.0.0.1` on MegamanX; do not expose port `8081` directly on
 the LAN or configure Tailscale Funnel. Tailnet ACLs must allow the intended
 clients to reach MegamanX on TCP port `8081`.

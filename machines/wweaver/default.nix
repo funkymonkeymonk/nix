@@ -69,7 +69,7 @@
           type = "anthropic";
           requestTimeout = 600;
           streamIdleTimeoutInSeconds = 600;
-          models = ["qwen3.8-27b"];
+          models = ["qwen4-35b-a3b"];
         };
       };
       opencode = {

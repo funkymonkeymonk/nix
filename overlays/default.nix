@@ -105,19 +105,12 @@
     modelPath = "mlx-community/gemma-4-e4b-it-4bit";
     outputHash = "sha256-7xQPqimzrXlumA3aaI/sBux1wZlrxRKarPX2fxtKgW0=";
   };
-  # WHY: pins the Qwen 3.8 27B 4-bit model used by configured local inference workflows.
+  # WHY: pins the Qwen4 35B A3B 4-bit model used by configured local inference workflows.
   # REMOVE WHEN: those workflows stop using this model or use another declared model.
-  qwen3_8-27B-4bit = final.mlx-models.fetchModel {
-    name = "qwen3_8-27B-4bit";
-    modelPath = "mlx-community/Qwen3.8-27B-4bit";
-    outputHash = "sha256-1AZjlDLkca3d8SUM4ibKb8MjrUBsoboRiZvXdOsfhTg=";
-  };
-  # WHY: pins the Qwen 3.8 27B mxfp4 model used by configured local inference workflows.
-  # REMOVE WHEN: those workflows stop using this model or use another declared model.
-  qwen3_8-27B-mxfp4 = final.mlx-models.fetchModel {
-    name = "qwen3_8-27B-mxfp4";
-    modelPath = "mlx-community/Qwen3.8-27B-mxfp4";
-    outputHash = "sha256-936KGFXn/RDapliSBvcNWMDAUdAj/Djg5HtqlyEOStc=";
+  qwen4-35B-A3B-4bit = final.mlx-models.fetchModel {
+    name = "qwen4-35B-A3B-4bit";
+    modelPath = "mlx-community/Qwen4-35B-A3B-4bit";
+    outputHash = "sha256-hkkDv/tobO5Y9YnYmipcr9uDj6E1pqYFOgXTtQH5yAo=";
   };
 
   # Package Override Registry

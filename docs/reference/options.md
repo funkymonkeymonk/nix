@@ -84,7 +84,7 @@ or changing a `myConfig.*` option.
 | `modelMetadata.<name>.contextLength` | null or (positive integer, meaning >0) | `null` | Context window in tokens. Bifrost advertises this value when the model reports no limit. |
 | `modelMetadata.<name>.maxOutputTokens` | null or (positive integer, meaning >0) | `null` | Maximum output tokens. Bifrost advertises this value when the model reports no limit. |
 | `port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `8081` | Port for Bifrost HTTP gateway |
-| `upstreams` | attribute set of (submodule) | `{ }` | Upstream model servers to proxy through Bifrost. Each key becomes the provider prefix for model routing (e.g., 'omlx' → model 'omlx/qwen3.8-27b') |
+| `upstreams` | attribute set of (submodule) | `{ }` | Upstream model servers to proxy through Bifrost. Each key becomes the provider prefix for model routing (e.g., 'omlx' → model 'omlx/qwen4-35b-a3b') |
 | `upstreams.<name>.allowPrivateNetwork` | boolean | `true` | Allow connecting to private network IPs (localhost, 192.168.x.x, 10.x.x.x) |
 | `upstreams.<name>.apiKey` | string | `"dummy"` | API key for the upstream. Use dummy for local servers. The service ignores this value when apiKeyFile is set. |
 | `upstreams.<name>.apiKeyFile` | null or string | `null` | Optional API key file. Use an absolute path or a path relative to the primary user's home. The service exports its value through an environment-variable reference. |
@@ -390,7 +390,7 @@ or changing a `myConfig.*` option.
 | `agents.<name>.description` | string | `""` | Description of what the agent does |
 | `agents.<name>.hidden` | boolean | `false` | Hide from autocomplete menu |
 | `agents.<name>.mode` | one of "primary", "subagent", "all" | `"primary"` | Agent mode: primary (switchable), subagent (@mention), or all |
-| `agents.<name>.model` | null or string | `null` | Model for this agent (e.g., omlx/qwen3.8-27b) |
+| `agents.<name>.model` | null or string | `null` | Model for this agent (e.g., omlx/qwen4-35b-a3b) |
 | `agents.<name>.permission` | attribute set of (string or attribute set of string) | `{ }` | Permission settings for this agent |
 | `agents.<name>.prompt` | string | `""` | System prompt for the agent |
 | `agents.<name>.temperature` | null or floating point number | `null` | Temperature for the agent (0.0-1.0) |
@@ -505,7 +505,7 @@ or changing a `myConfig.*` option.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `(self)` | list of string | `[ "qwen3.8-27b" ]` | Central model configuration for local inference services. |
+| `(self)` | list of string | `[ "qwen4-35b-a3b" ]` | Central model configuration for local inference services. |
 
 ### myConfig.skills
 

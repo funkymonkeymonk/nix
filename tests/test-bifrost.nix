@@ -68,7 +68,7 @@
           config.myConfig.users = [{name = "monkey";}];
           config.myConfig.bifrost = {
             enable = true;
-            modelMetadata."omlx/qwen3.8-27b" = {
+            modelMetadata."omlx/qwen4-35b-a3b" = {
               contextLength = 128000;
               maxOutputTokens = 30720;
             };
@@ -345,8 +345,8 @@ in {
     PY
 
     ${pkgs.jq}/bin/jq -e '
-      .["omlx/qwen3.8-27b"].context_length == 128000 and
-      .["omlx/qwen3.8-27b"].max_output_tokens == 30720
+      .["omlx/qwen4-35b-a3b"].context_length == 128000 and
+      .["omlx/qwen4-35b-a3b"].max_output_tokens == 30720
     ' "$METADATA" >/dev/null
 
     echo "Bifrost Go provider uses the existing secret file without exposing its value: OK"

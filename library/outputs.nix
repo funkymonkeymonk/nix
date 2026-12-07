@@ -20,7 +20,7 @@
         installer-ready = pkgs.callPackage ../packages/installer-ready {};
       }
       // inputs.nixpkgs.lib.optionalAttrs isDarwin {
-        inherit (pkgs) mlx-vlm mlx-audio mlx-embeddings gemma4-31B-4bit gemma4-e4B-4bit qwen3_8-27B-4bit qwen3_8-27B-mxfp4;
+        inherit (pkgs) mlx-vlm mlx-audio mlx-embeddings gemma4-31B-4bit gemma4-e4B-4bit qwen4-35B-A3B-4bit;
       }
       // inputs.nixpkgs.lib.optionalAttrs isLinux {
         iso = inputs.self.nixosConfigurations.installer-iso.config.system.build.isoImage;
@@ -50,7 +50,7 @@
     checks =
       tests
       // inputs.nixpkgs.lib.optionalAttrs isDarwin {
-        overlay-qwen38-mxfp4 = tests.overlay-qwen38-mxfp4;
+        overlay-qwen4-4bit = tests.overlay-qwen4-4bit;
       };
   };
 

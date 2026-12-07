@@ -8,14 +8,14 @@
 # expected binary -- these tests catch that at eval/build time rather than
 # at `darwin-rebuild switch` time on a real machine.
 {pkgs, ...}: {
-  # Test that the Qwen3.8 mxfp4 checkpoint is available as an overlay package.
-  qwen38Mxfp4PackageTest =
-    pkgs.runCommand "test-qwen38-mxfp4-package"
+  # Test that the Qwen4 35B A3B 4-bit checkpoint is available as an overlay package.
+  qwen4PackageTest =
+    pkgs.runCommand "test-qwen4-4bit-package"
     {}
     ''
-      echo "=== Testing Qwen3.8 mxfp4 package ==="
-      if [ "${pkgs.qwen3_8-27B-mxfp4.pname}" = "qwen3_8-27B-mxfp4" ]; then
-        echo "  package name = qwen3_8-27B-mxfp4: OK"
+      echo "=== Testing Qwen4 35B A3B 4-bit package ==="
+      if [ "${pkgs.qwen4-35B-A3B-4bit.pname}" = "qwen4-35B-A3B-4bit" ]; then
+        echo "  package name = qwen4-35B-A3B-4bit: OK"
       else
         echo "  FAIL: unexpected package name"
         exit 1

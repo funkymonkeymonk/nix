@@ -388,7 +388,7 @@ in {
       }
 
       ${
-        if opencodeRole.opencode.providers.local-bifrost.models ? "omlx/qwen3.8-27b"
+        if opencodeRole.opencode.providers.local-bifrost.models ? "omlx/qwen4-35b-a3b"
         then ''echo "  oMLX model explicitly configured: OK"''
         else ''echo "  oMLX model should be explicitly configured!"; exit 1''
       }

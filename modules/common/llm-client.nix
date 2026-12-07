@@ -47,7 +47,7 @@ in {
 
   options.myConfig.sharedModels = lib.mkOption {
     type = lib.types.listOf lib.types.str;
-    default = ["qwen3.8-27b"];
+    default = ["qwen4-35b-a3b"];
     description = "Central model configuration for local inference services.";
   };
 

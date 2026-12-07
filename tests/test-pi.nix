@@ -87,7 +87,7 @@ in {
       assert.equal(largeCloudModel.maxTokens, 32000);
 
       const localModel = mapBifrostModel({
-        id: "omlx/qwen3.8-27b",
+        id: "omlx/qwen4-35b-a3b",
         context_length: 128000,
         max_output_tokens: 30720,
       });
