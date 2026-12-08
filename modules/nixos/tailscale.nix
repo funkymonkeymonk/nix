@@ -16,6 +16,7 @@
 in {
   config = lib.mkIf (cfg.enable or false) {
     services.tailscale.enable = true;
+    services.tailscale.extraSetFlags = ["--accept-dns=false"];
     systemd.services.tailscale-autoconnect = {
       description = "Connect this machine to Tailscale with a deployment-generated auth key";
       after = ["network-pre.target" "tailscale.service"];
