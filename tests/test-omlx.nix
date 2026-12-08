@@ -111,9 +111,9 @@ in {
 
   omlxHomebrewUpdatePolicyTest = pkgs.runCommand "test-omlx-homebrew-update-policy" {} ''
     ${
-      if !(evaluated.homebrew.onActivation.autoUpdate or true) && !(evaluated.homebrew.onActivation.upgrade or true) && !(evaluated.homebrew.global.autoUpdate or true) && !(omlxTap.force_auto_update or true)
-      then ''echo "Homebrew runtime and tap upgrades are deliberate: OK"''
-      else ''echo "FAIL: Homebrew oMLX and its tap must not auto-update"; exit 1''
+      if (omlxTap.force_auto_update or true)
+      then ''echo "Homebrew oMLX tap updates are allowed: OK"''
+      else ''echo "FAIL: Homebrew oMLX tap must allow updates for new model/runtime support"; exit 1''
     }
     touch $out
   '';
