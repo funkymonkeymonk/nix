@@ -1,5 +1,6 @@
 {darwinMachine, ...}: {
   "Lydia" = darwinMachine {
+    devenvManaged = true;
     secretProfile = "Opnix";
     system = "aarch64-darwin";
     hostname = "Lydia";

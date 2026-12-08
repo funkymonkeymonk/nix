@@ -35,12 +35,15 @@
   nixosModule = machine: let
     moduleArgs = nixosModuleArgs machine;
     machineModules = projectMachineModules {inherit machine;};
+    revisionModule = {
+      system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+    };
   in
     if machine.builder == "mk-system"
     then let
       baseModules = nixosBaseModules machine;
     in {
-      imports = map (withSpecialArgs moduleArgs) (baseModules ++ machineModules);
+      imports = map (withSpecialArgs moduleArgs) (baseModules ++ machineModules ++ [revisionModule]);
       config =
         {
           _module.args = moduleArgs;
@@ -52,7 +55,7 @@
         };
     }
     else {
-      imports = map (withSpecialArgs moduleArgs) machineModules;
+      imports = map (withSpecialArgs moduleArgs) (machineModules ++ [revisionModule]);
       config._module.args = moduleArgs;
     };
   darwinModule = machine: let
@@ -63,8 +66,13 @@
       ({...}: {
         networking.hostName = machine.hostname;
         nixpkgs.hostPlatform = machine.system;
+        system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+        myConfig.skills.repository = lib.mkDefault (inputs.personal-skills.outPath or null);
+        determinateNix.enable = true;
+        determinateNix.determinateNixd.garbageCollector.strategy = "automatic";
       })
       (nixpkgsConfig {inherit inputs;})
+      inputs.determinate.darwinModules.default
       inputs.opnix.darwinModules.default
       ../../modules/common/opnix-darwin-home-secrets.nix
       ./remote-builders.nix

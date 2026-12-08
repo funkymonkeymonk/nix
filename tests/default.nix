@@ -77,6 +77,7 @@
   testDevBaseMigration = import ./test-dev-base-migration.nix {inherit pkgs;};
   testMachinesFoundation = import ./test-machines-foundation.nix {inherit pkgs inputs;};
   testMachinesInventory = import ./test-machines-inventory.nix {inherit pkgs self inputs;};
+  testNixosGarbageCollection = import ./test-nixos-garbage-collection.nix {inherit pkgs;};
   testMachineCatalogConstructor = import ./test-machine-catalog-constructor.nix {inherit pkgs;};
   testMachineGeneratedCatalog = import ./test-machine-generated-catalog.nix {inherit pkgs;};
   testMachineWizardOptions = import ./test-machine-wizard-options.nix {inherit pkgs;};
@@ -155,6 +156,8 @@ in
     drlight-facter-report = testMachinesInventory.drlightFacterReportTest;
     machine-catalog-constructor = testMachineCatalogConstructor.catalogMachineConstructor;
     machine-generated-catalog = testMachineGeneratedCatalog.machineGeneratedCatalog;
+    nixos-garbage-collection-evaluation = testNixosGarbageCollection.evaluationTest;
+    nixos-generation-retention-behavior = testNixosGarbageCollection.behaviorTest;
     machine-wizard-options = testMachineWizardOptions;
     machine-scaffold = testMachineScaffold.machineScaffold;
     observability-inventory = testObservabilityInventory.observabilityInventory;

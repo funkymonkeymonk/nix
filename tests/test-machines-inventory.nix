@@ -64,6 +64,7 @@
   drlightMachinesProjection = (import ../library/machines/devenv.nix {inherit inputs;}).machines.drlight;
   drlightMachinesSystem = inputs.nixpkgs.lib.nixosSystem {
     system = catalog.drlight.system;
+    specialArgs = {inherit inputs self;} // catalog.drlight.extraSpecialArgs;
     modules = [
       drlightMachinesProjection.nixos
       inputs.disko.nixosModules.disko
@@ -73,6 +74,7 @@
       (import (inputs.devenv + "/src/modules/machines/facts.nix"))
     ];
   };
+  lydiaCatalog = catalog.Lydia;
   rootDevenv = import ../devenv.nix {inherit pkgs inputs;};
   machineModules = builtins.filter (module: builtins.isAttrs module && builtins.hasAttr "machines" module) rootDevenv.imports;
   machinesProjection = builtins.head machineModules;
@@ -125,10 +127,11 @@
     specialArgs = {inherit inputs self;};
     modules = [projectedMegamanX];
   };
-  devenvLydia = inputs.nix-darwin.lib.darwinSystem {
+  projectedLydia = machinesProjection.machines.Lydia."nix-darwin";
+  flakeLydiaFromMachines = inputs.nix-darwin.lib.darwinSystem {
     system = machinesProjection.machines.Lydia.system;
-    specialArgs = {inherit inputs self;};
-    modules = [machinesProjection.machines.Lydia."nix-darwin"];
+    specialArgs = {inherit inputs self;} // (lydiaCatalog.extraSpecialArgs or {});
+    modules = [projectedLydia];
   };
   machinesZero = inputs.nixpkgs.lib.nixosSystem {
     inherit (representativeNixos) system;
@@ -206,8 +209,9 @@
       owner = "0:0";
       mode = "0600";
     } (machinesProjection.machines.drlight.install.secrets."/etc/opnix/token" or {})}
-    ${assertEqual "Drlight omits the flake-only configuration revision" null drlightConfig.system.configurationRevision}
-    ${assertEqual "Machines Darwin includes the source configuration revision" (inputs.self.rev or inputs.self.dirtyRev or null) devenvLydia.config.system.configurationRevision}
+    ${assertEqual "Drlight retains configuration revision metadata" (self.rev or self.dirtyRev or null) drlightConfig.system.configurationRevision}
+    ${assertEqual "Drlight Machines projection retains configuration revision metadata" (self.rev or self.dirtyRev or null) drlightMachinesSystem.config.system.configurationRevision}
+    ${assertEqual "Machines Darwin includes the source configuration revision" (self.rev or self.dirtyRev or null) flakeLydiaFromMachines.config.system.configurationRevision}
     ${assertEqual "Drlight omits the flake-only skills repository" null (drlightConfig.myConfig.skills.repository or null)}
     ${assertEqual "Drlight imports the Devenv recovery service" true (drlightConfig.systemd.services.devenv-machines-recover.enable or false)}
     ${assertEqual "Drlight records Devenv machine facts" true (drlightConfig ? devenvMachineFacts)}
@@ -237,6 +241,13 @@
     ${assertEqual "Machines wweaver system" "aarch64-darwin" machinesProjection.machines.wweaver.system}
     ${assertEqual "Machines wweaver nix-darwin role" true (builtins.hasAttr "nix-darwin" machinesProjection.machines.wweaver)}
     ${assertEqual "MegamanX Machines evaluates a nix-darwin build derivation" true (builtins.isString devenvMegamanX.config.system.build.toplevel.drvPath)}
+    ${assertEqual "Lydia is marked Devenv-managed in the canonical catalog" true (lydiaCatalog.devenvManaged or false)}
+    ${assertEqual "Lydia native flake output preserves Devenv projection hostname" flakeLydiaFromMachines.config.networking.hostName self.darwinConfigurations.Lydia.config.networking.hostName}
+    ${assertEqual "Lydia native flake output preserves Devenv projection host platform" flakeLydiaFromMachines.config.nixpkgs.hostPlatform.system self.darwinConfigurations.Lydia.config.nixpkgs.hostPlatform.system}
+    ${assertEqual "Lydia Devenv projection carries source revision metadata" (self.rev or self.dirtyRev or null) flakeLydiaFromMachines.config.system.configurationRevision}
+    ${assertEqual "Lydia Machines projection carries skills repository metadata" (inputs.personal-skills.outPath or null) flakeLydiaFromMachines.config.myConfig.skills.repository}
+    ${assertEqual "Lydia native flake output matches the Devenv projection toplevel" flakeLydiaFromMachines.config.system.build.toplevel.outPath self.darwinConfigurations.Lydia.config.system.build.toplevel.outPath}
+    ${assertEqual "Lydia Devenv projection preserves Determinate Nix ownership" false flakeLydiaFromMachines.config.nix.enable}
     ${assertEqual "wweaver projection retains Darwin constructor arguments" (builtins.attrNames darwinConstructorArgs) (builtins.attrNames (projectedWweaver.config._module.args or {}))}
     ${assertEqual "wweaver projection supplies inputs set" inputs.nixpkgs.outPath projectedWweaver.config._module.args.inputs.nixpkgs.outPath}
     ${assertEqual "wweaver projection supplies mkUser" true (builtins.isFunction projectedWweaver.config._module.args.mkUser)}
