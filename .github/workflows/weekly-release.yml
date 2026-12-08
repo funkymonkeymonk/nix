@@ -37,10 +37,6 @@ jobs:
             experimental-features = nix-command flakes
             sandbox = false
             download-attempts = 10
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@v14
-        with:
-          upstream-cache: false
       - name: Close existing flake update PRs
         id: close-existing
         run: |
