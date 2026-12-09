@@ -21,6 +21,8 @@
     };
     nativeBuildInputs = with python.pkgs; [setuptools wheel];
     build-system = with python.pkgs; [setuptools wheel];
+    # opencv4 supplies cv2; the upstream wheel metadata calls the distro opencv-python.
+    pythonRemoveDeps = ["opencv-python"];
     dependencies = with python.pkgs; [
       mlx
       transformers
