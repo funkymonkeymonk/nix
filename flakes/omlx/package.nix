@@ -1,14 +1,14 @@
 {
   lib,
   fetchFromGitHub,
-  python311,
+  python312,
   cmake,
   ninja,
   pkg-config,
   darwin,
   stdenv,
 }: let
-  python = python311.override {
+  python = python312.override {
     packageOverrides = _self: super: {
       # oMLX pins exact versions; relax for nix build where we provide compatible packages.
       transformers = super.transformers;
