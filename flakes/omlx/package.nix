@@ -37,7 +37,10 @@ in
         --replace-fail "    \"mlx-vlm @ git+https://github.com/Neywa-Labs/mlx-vlm@36494b42c7676081aa3c14878b3175b90c2fedf4\"," "" \
         --replace-fail "    \"mlx-audio @ git+https://github.com/Neywa-Labs/mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b\"," "" \
         --replace-fail '"mlx==0.32.5",' '"mlx",' \
-        --replace-fail '"transformers>=5.25.0,<5.26",' '"transformers",'
+        --replace-fail '"transformers>=5.25.0,<5.26",' '"transformers",' \
+        --replace-fail '"nanobind==3.1.0",' '"nanobind",' \
+        --replace-fail '"cmake>=3.27",' '"cmake",' \
+        --replace-fail '"cmake>=3.27.0",' '"cmake",'
     '';
 
     nativeBuildInputs =
@@ -48,6 +51,9 @@ in
         python.pkgs.setuptools
         python.pkgs.wheel
         python.pkgs.nanobind
+        python.pkgs.mlx
+        python.pkgs.scikit-build-core
+        python.pkgs.cmake
       ]
       ++ lib.optionals stdenv.isDarwin [
         darwin.cctools
@@ -80,6 +86,7 @@ in
       transformers
       tokenizers
       safetensors
+      mlx
     ];
 
     # Native extensions / Metal kernels require Apple toolchain; allow build to proceed.
