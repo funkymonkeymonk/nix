@@ -156,6 +156,8 @@
       websocket-client = prev.websocket-client.overridePythonAttrs (old: {
         disabledTests = (old.disabledTests or []) ++ ["test_bad_urls"];
       });
+      # Its socket-based mock server tests need local networking in the Darwin sandbox.
+      pook = prev.pook.overridePythonAttrs (_: {__darwinAllowLocalNetworking = true;});
     };
   };
 in
