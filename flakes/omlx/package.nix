@@ -8,6 +8,7 @@
   pkg-config,
   darwin,
   stdenv,
+  callPackage,
 }: let
   mlxVlm = python.pkgs.buildPythonPackage {
     pname = "mlx-vlm";
@@ -134,6 +135,8 @@
 
   python = python312.override {
     packageOverrides = final: prev: {
+      # Use the project MLX wheel built for this exact Python 3.12 package set.
+      mlx = callPackage ../../packages/mlx-metal {python3Packages = python312.pkgs;};
       # Work around nixpkgs fastapi build missing pdm-backend in some revisions.
       fastapi = prev.fastapi.overridePythonAttrs (old: {
         nativeBuildInputs = (old.nativeBuildInputs or []) ++ [final."pdm-backend"];
@@ -267,7 +270,10 @@ in
     ];
 
     pythonImportsCheck = runtimeImports;
-    passthru.pythonRuntimeImports = runtimeImports;
+    passthru = {
+      pythonRuntimeImports = runtimeImports;
+      pythonRuntimeMlxVersion = python.pkgs.mlx.version;
+    };
 
     # Native extensions / Metal kernels require Apple toolchain; allow build to proceed.
     dontUseCmakeConfigure = true;

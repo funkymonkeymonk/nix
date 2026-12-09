@@ -73,6 +73,11 @@ in {
       then ''echo "oMLX runtime import smoke list includes required MLX modules: OK"''
       else ''echo "FAIL: required MLX runtime imports are not covered by the oMLX package smoke check"; exit 1''
     }
+    ${
+      if (omlxPackage.passthru.pythonRuntimeMlxVersion or "") == "0.32.5"
+      then ''echo "oMLX uses MLX 0.32.5 with mlx.core.config support: OK"''
+      else ''echo "FAIL: oMLX must use the compatible MLX 0.32.5 runtime"; exit 1''
+    }
     touch $out
   '';
 

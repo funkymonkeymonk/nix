@@ -10,7 +10,7 @@
 }: let
   inherit (python3Packages) buildPythonPackage fetchPypi python;
 
-  version = "0.32.0";
+  version = "0.32.5";
   format = "wheel";
   platform = "macosx_15_0_arm64";
   pyVersion = lib.versions.majorMinor python.version;
@@ -27,7 +27,7 @@
         format
         platform
         ;
-      hash = "sha256-G9lKHOWwOgyJh3Gj51nwEkMAxqtRVRJ5BqHVCx8/zxk=";
+      hash = "sha256-TRgDCD0dBAkuuw/bweIEu8bEwd3ONzKiQJsz/zsE4mw=";
       python = "py3";
       dist = "py3";
     };
@@ -47,7 +47,7 @@ in
         format
         platform
         ;
-      hash = "sha256-4NtVgme7LRP6xPhWdEVq2+DwhcVwuSGeA9TpX9wRxNA=";
+      hash = "sha256-LW65+SU0WWcBd8qto4Dm/3utqfrdhjRO0CRl0dD8bO8=";
       python = pythonTag;
       dist = pythonTag;
       abi = pythonTag;
