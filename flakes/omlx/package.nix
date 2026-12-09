@@ -138,6 +138,8 @@
       fastapi = prev.fastapi.overridePythonAttrs (old: {
         nativeBuildInputs = (old.nativeBuildInputs or []) ++ [final."pdm-backend"];
       });
+      # Its socket-failure tests depend on host networking and fail in Nix's isolated builder.
+      asyncssh = prev.asyncssh.overridePythonAttrs (_: {doCheck = false;});
     };
   };
 in
