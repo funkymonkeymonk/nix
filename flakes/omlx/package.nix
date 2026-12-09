@@ -1,6 +1,7 @@
 {
   lib,
   fetchFromGitHub,
+  fetchurl,
   python312,
   cmake,
   ninja,
@@ -8,6 +9,129 @@
   darwin,
   stdenv,
 }: let
+  mlxVlm = python.pkgs.buildPythonPackage {
+    pname = "mlx-vlm";
+    version = "0.8.1";
+    pyproject = true;
+    src = fetchFromGitHub {
+      owner = "Neywa-Labs";
+      repo = "mlx-vlm";
+      rev = "v0.8.1";
+      hash = "sha256-xEHl6GMPllitvB+nRdvZdL8Svx75reqrRV3kmMXVpGc=";
+    };
+    nativeBuildInputs = with python.pkgs; [setuptools wheel];
+    build-system = with python.pkgs; [setuptools wheel];
+    dependencies = with python.pkgs; [
+      mlx
+      transformers
+      datasets
+      jinja2
+      sentencepiece
+      miniaudio
+      tqdm
+      pillow
+      requests
+      httpx
+      llguidance
+      opencv4
+      fastapi
+      python-multipart
+      starlette
+      uvicorn
+      websockets
+      numpy
+      cryptography
+      mlxAudio
+    ];
+    doCheck = false;
+    pythonImportsCheck = ["mlx_vlm.embedding_loader" "mlx_vlm.utils"];
+    meta = {
+      description = "MLX-VLM runtime required by oMLX";
+      homepage = "https://github.com/Neywa-Labs/mlx-vlm";
+      license = lib.licenses.mit;
+      platforms = lib.platforms.darwin;
+    };
+  };
+
+  mlxAudio = python.pkgs.buildPythonPackage {
+    pname = "mlx-audio";
+    version = "0.6.5";
+    pyproject = true;
+    src = fetchFromGitHub {
+      owner = "Neywa-Labs";
+      repo = "mlx-audio";
+      rev = "1157775c1999654b1ebde41ed03d88108e23f88b";
+      hash = "sha256-TA7KtIyqpY63SfRzzkenwSmDoHJYCFY2EfASpd76wE8=";
+    };
+    nativeBuildInputs = with python.pkgs; [setuptools wheel];
+    build-system = with python.pkgs; [setuptools wheel];
+    dependencies = with python.pkgs; [
+      huggingface-hub
+      jinja2
+      miniaudio
+      mlx
+      numpy
+      scipy
+      sentencepiece
+      sounddevice
+      tqdm
+      transformers
+    ];
+    doCheck = false;
+    pythonImportsCheck = ["mlx_audio"];
+    meta = {
+      description = "MLX audio runtime required by mlx-vlm";
+      homepage = "https://github.com/Blaizzy/mlx-audio";
+      license = lib.licenses.mit;
+      platforms = lib.platforms.darwin;
+    };
+  };
+
+  mlxEmbeddings = python.pkgs.buildPythonPackage {
+    pname = "mlx-embeddings";
+    version = "0.1.0";
+    pyproject = true;
+    src = fetchFromGitHub {
+      owner = "Blaizzy";
+      repo = "mlx-embeddings";
+      rev = "32981fa4e8064ed664b52071789dd18271fe4206";
+      hash = "sha256-cuS/lW8y/dZJOEAtZbsM5rrp2ID5bjWBPaQTAOrdHeU=";
+    };
+    nativeBuildInputs = with python.pkgs; [setuptools wheel];
+    build-system = with python.pkgs; [setuptools wheel];
+    dependencies = with python.pkgs; [
+      mlx
+      mlxVlm
+      transformers
+      huggingface-hub
+    ];
+    doCheck = false;
+    pythonImportsCheck = ["mlx_embeddings"];
+    meta = {
+      description = "MLX embedding runtime required by oMLX";
+      homepage = "https://github.com/Blaizzy/mlx-embeddings";
+      license = lib.licenses.gpl3;
+      platforms = lib.platforms.darwin;
+    };
+  };
+
+  cohereMelody = python.pkgs.buildPythonPackage {
+    pname = "cohere-melody";
+    version = "0.10.0";
+    format = "wheel";
+    src = fetchurl {
+      url = "https://files.pythonhosted.org/packages/ce/c3/94f0ebf78dbb959c97448e776e2b7d90fb2248d178d4d300c7ac92aaf481/cohere_melody-0.10.0-cp312-cp312-macosx_11_0_arm64.whl";
+      hash = "sha256-WhUl9tCWbF0nVT+5r2NhJxXQMyXUObcWfMDm8ltzEqU=";
+    };
+    doCheck = false;
+    meta = {
+      description = "Cohere Harmony parser used by oMLX";
+      homepage = "https://github.com/cohere-ai/melody";
+      license = lib.licenses.mit;
+      platforms = ["aarch64-darwin"];
+    };
+  };
+
   python = python312.override {
     packageOverrides = final: prev: {
       # Work around nixpkgs fastapi build missing pdm-backend in some revisions.
@@ -17,7 +141,17 @@
     };
   };
 in
-  python.pkgs.buildPythonApplication {
+  python.pkgs.buildPythonApplication (let
+    runtimeImports = [
+      "mlx.core"
+      "mlx_lm"
+      "mlx_vlm.embedding_loader"
+      "cohere_melody"
+      "mlx_embeddings"
+      "omlx.server"
+      "omlx.models.embedding"
+    ];
+  in {
     pname = "omlx";
     version = "0.8.5";
     pyproject = true;
@@ -80,6 +214,15 @@ in
       jsonschema
       tabulate
       python-multipart
+      itsdangerous
+      socksio
+      ddgs
+      openai-harmony
+      mistral-common
+      markitdown
+      lxml
+      scipy
+      sounddevice
       setproctitle
       regex
       huggingface-hub
@@ -87,7 +230,14 @@ in
       tokenizers
       safetensors
       mlx
+      mlx-lm
+      mlxVlm
+      mlxEmbeddings
+      cohereMelody
     ];
+
+    pythonImportsCheck = runtimeImports;
+    passthru.pythonRuntimeImports = runtimeImports;
 
     # Native extensions / Metal kernels require Apple toolchain; allow build to proceed.
     dontUseCmakeConfigure = true;
@@ -101,4 +251,4 @@ in
       platforms = platforms.darwin;
       mainProgram = "omlx";
     };
-  }
+  })

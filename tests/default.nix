@@ -301,6 +301,7 @@ in
 
     # oMLX Darwin boot service (nix-packaged runtime)
     omlx-package-wiring = testOmlx.omlxPackageWiringTest;
+    omlx-runtime-dependencies = testOmlx.omlxRuntimeDependenciesTest;
     omlx-boot-daemon = testOmlx.omlxBootDaemonTest;
     omlx-metal-toolchain-mount-boot-daemon = testOmlx.metalToolchainMountDaemonTest;
 
