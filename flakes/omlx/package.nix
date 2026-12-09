@@ -9,9 +9,11 @@
   stdenv,
 }: let
   python = python312.override {
-    packageOverrides = _self: super: {
-      # oMLX pins exact versions; relax for nix build where we provide compatible packages.
-      transformers = super.transformers;
+    packageOverrides = final: prev: {
+      # Work around nixpkgs fastapi build missing pdm-backend in some revisions.
+      fastapi = prev.fastapi.overridePythonAttrs (old: {
+        nativeBuildInputs = (old.nativeBuildInputs or []) ++ [final."pdm-backend"];
+      });
     };
   };
 in
