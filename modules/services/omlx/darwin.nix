@@ -148,15 +148,12 @@ in {
     homebrew.enable = true;
     homebrew.prefix = homebrewPrefix;
     # No compatible oMLX package or upstream flake exists in this Nix input;
-    # retain the upstream Homebrew formula but do not update it implicitly.
-    homebrew.onActivation.autoUpdate = false;
-    homebrew.onActivation.upgrade = false;
-    homebrew.global.autoUpdate = false;
+    # keep it on the upstream Homebrew formula and allow upgrades so new
+    # model/runtime support (for example qwen4_moe in oMLX 0.8.5+) can land.
     homebrew.taps = [
       {
         name = "jundot/omlx";
         clone_target = "https://github.com/jundot/omlx";
-        force_auto_update = false;
       }
     ];
     homebrew.brews = [
