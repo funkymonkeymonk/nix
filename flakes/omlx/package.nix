@@ -51,11 +51,7 @@ in
         darwin.cctools
       ];
 
-    buildInputs = lib.optionals stdenv.isDarwin [
-      darwin.apple_sdk.frameworks.Metal
-      darwin.apple_sdk.frameworks.Foundation
-      darwin.apple_sdk.frameworks.Accelerate
-    ];
+    buildInputs = [];
 
     propagatedBuildInputs = with python.pkgs; [
       fastapi
