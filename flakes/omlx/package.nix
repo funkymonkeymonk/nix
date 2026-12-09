@@ -156,8 +156,16 @@
       websocket-client = prev.websocket-client.overridePythonAttrs (old: {
         disabledTests = (old.disabledTests or []) ++ ["test_bad_urls"];
       });
-      # Its socket-based mock server tests need local networking in the Darwin sandbox.
-      pook = prev.pook.overridePythonAttrs (_: {__darwinAllowLocalNetworking = true;});
+      # Use an ephemeral port for its local responder so tests don't collide with a host service on 8080.
+      pook = prev.pook.overridePythonAttrs (old: {
+        __darwinAllowLocalNetworking = true;
+        postPatch =
+          (old.postPatch or "")
+          + ''
+            substituteInPlace tests/conftest.py --replace-fail 'make_server("127.0.0.1", 8080, app)' 'make_server("127.0.0.1", 0, app)'
+            substituteInPlace tests/conftest.py --replace-fail 'yield HttpbinLike("http://", "127.0.0.1:8080")' 'yield HttpbinLike("http://", f"127.0.0.1:{httpd.server_port}")'
+          '';
+      });
     };
   };
 in
