@@ -216,7 +216,6 @@ in
     propagatedBuildInputs = with python.pkgs; [
       fastapi
       uvicorn
-      pydantic
       psutil
       requests
       httpx
@@ -239,14 +238,11 @@ in
       mistral-common
       markitdown
       lxml
-      scipy
-      sounddevice
       setproctitle
       regex
       huggingface-hub
       transformers
       tokenizers
-      safetensors
       mlx
       mlx-lm
       mlxVlm

@@ -2,7 +2,8 @@
   description = "oMLX packaged from upstream GitHub source (in-repo flake)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Pin to the nixpkgs revision used by the parent system flake.
+    nixpkgs.url = "github:NixOS/nixpkgs/78cc855faf4382e44b781c23bf9f456b924ef0e2";
     flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
