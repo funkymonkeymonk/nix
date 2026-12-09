@@ -1,0 +1,134 @@
+---
+name: oMLX Upstream Release
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "oMLX version/tag to test (defaults to latest upstream release)"
+        required: false
+        type: string
+  schedule:
+    # Track upstream oMLX releases weekly.
+    - cron: '0 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omlx-upstream-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-release:
+    name: Check Upstream Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      pinned: ${{ steps.pinned.outputs.version }}
+      latest: ${{ steps.latest.outputs.version }}
+      test_version: ${{ steps.decide.outputs.version }}
+      should_build: ${{ steps.decide.outputs.should_build }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Read pinned oMLX version
+        id: pinned
+        run: |
+          version=$(
+            sed -n 's/^[[:space:]]*version = "\([^"]*\)";/\1/p' \
+              flakes/omlx/package.nix | head -1
+          )
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Pinned oMLX version: $version"
+
+      - name: Resolve latest upstream oMLX release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/jundot/omlx/releases/latest --jq .tag_name 2>/dev/null || true)
+          if [ -z "$tag" ]; then
+            tag=$(gh api repos/jundot/omlx/tags --jq '.[0].name' 2>/dev/null || true)
+          fi
+          version="${tag#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Latest upstream oMLX version: $version"
+
+      - name: Decide build target
+        id: decide
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          LATEST: ${{ steps.latest.outputs.version }}
+          PINNED: ${{ steps.pinned.outputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          version="${INPUT_VERSION:-$LATEST}"
+          version="${version#v}"
+          if [ -z "$version" ]; then
+            version="$PINNED"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$version" != "$PINNED" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Testing version: $version (pinned=$PINNED latest=$LATEST)"
+
+  build:
+    name: Build oMLX (${{ needs.check-release.outputs.test_version }})
+    needs: check-release
+    if: needs.check-release.outputs.should_build == 'true'
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          extra-conf: |
+            experimental-features = nix-command flakes
+            sandbox = false
+            download-attempts = 10
+            access-tokens = github.com=${{ github.token }}
+
+      - name: Build pinned oMLX package
+        if: needs.check-release.outputs.test_version == needs.check-release.outputs.pinned
+        run: nix build ./flakes/omlx#packages.aarch64-darwin.omlx --no-link --print-build-logs
+
+      - name: Build new upstream oMLX release
+        if: needs.check-release.outputs.test_version != needs.check-release.outputs.pinned
+        env:
+          VERSION: ${{ needs.check-release.outputs.test_version }}
+        run: |
+          set -euo pipefail
+          echo "Prefetching oMLX v${VERSION} source..."
+          PREFETCH_JSON=$(nix store prefetch-file --unpack \
+            "https://github.com/jundot/omlx/archive/refs/tags/v${VERSION}.tar.gz" --json)
+          HASH=$(echo "$PREFETCH_JSON" | jq -r '.hash')
+          echo "Source hash: $HASH"
+
+          # Override version/src so we verify the upstream release, not only the pinned one.
+          nix build --impure --print-build-logs --no-link --expr "
+            let
+              flake = builtins.getFlake (toString ./.);
+              pkgs = import flake.inputs.nixpkgs {
+                system = \"aarch64-darwin\";
+                config.allowUnfree = true;
+              };
+              pkg = pkgs.callPackage ./flakes/omlx/package.nix {};
+            in
+              pkg.overrideAttrs (_: {
+                version = \"${VERSION}\";
+                src = pkgs.fetchFromGitHub {
+                  owner = \"jundot\";
+                  repo = \"omlx\";
+                  rev = \"v${VERSION}\";
+                  hash = \"${HASH}\";
+                };
+              })
+          "

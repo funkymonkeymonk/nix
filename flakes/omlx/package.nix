@@ -30,7 +30,7 @@ in
     };
 
     postPatch = ''
-      # Drop git-pinned deps; nix-provided packages are used instead.
+      # Drop git-pinned deps / strict pins; nix-provided packages are used instead.
       substituteInPlace pyproject.toml \
         --replace-fail "    \"mlx-lm @ git+https://github.com/ml-explore/mlx-lm@0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d\"," "" \
         --replace-fail "    \"mlx-embeddings @ git+https://github.com/Blaizzy/mlx-embeddings@32981fa4e8064ed664b52071789dd18271fe4206\"," "" \
@@ -38,9 +38,9 @@ in
         --replace-fail "    \"mlx-audio @ git+https://github.com/Neywa-Labs/mlx-audio@1157775c1999654b1ebde41ed03d88108e23f88b\"," "" \
         --replace-fail '"mlx==0.32.5",' '"mlx",' \
         --replace-fail '"transformers>=5.25.0,<5.26",' '"transformers",' \
-        --replace-fail '"nanobind==3.1.0",' '"nanobind",' \
-        --replace-fail '"cmake>=3.27",' '"cmake",' \
-        --replace-fail '"cmake>=3.27.0",' '"cmake",'
+        --replace-fail '"nanobind==3.1.0",' '"nanobind",'
+      # cmake requirement name varies; relax if present.
+      sed -i 's/"cmake>=3.27[.0]*",/"cmake",/g' pyproject.toml
     '';
 
     nativeBuildInputs =
