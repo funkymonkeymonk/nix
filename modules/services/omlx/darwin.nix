@@ -1,6 +1,5 @@
 # oMLX inference server for Darwin (macOS).
-# The runtime is installed by nix-darwin's Homebrew integration because the
-# upstream project does not publish a Nix flake. Models remain Nix-managed.
+# Built from upstream GitHub source via a separate flake in this repository.
 {
   config,
   lib,
@@ -15,13 +14,9 @@
   cacheDir = "${darwinHomeDir}/.omlx/cache";
   logDir = "${darwinHomeDir}/.omlx/logs";
   modelPath = "${pkgs.qwen4-35B-A3B-4bit}";
-  # oMLX is an ARM-only formula, so it must use Homebrew's native ARM prefix.
-  homebrewPrefix = "/opt/homebrew";
-  omlxPython = "${homebrewPrefix}/opt/omlx/libexec/bin/python3.11";
-  omlxScript = "${homebrewPrefix}/opt/omlx/libexec/bin/omlx";
+  omlxBin = lib.getExe cfg.package;
   omlxArguments = lib.concatStringsSep " " [
-    (lib.escapeShellArg omlxPython)
-    (lib.escapeShellArg omlxScript)
+    (lib.escapeShellArg omlxBin)
     "serve"
     "--model-dir ${lib.escapeShellArg modelDir}"
     "--host ${lib.escapeShellArg cfg.server.host}"
@@ -32,7 +27,7 @@
     "--paged-ssd-cache-dir ${lib.escapeShellArg cacheDir}"
     "--hot-cache-max-size ${lib.escapeShellArg cfg.hotCacheMaxSize}"
   ];
-  # Keep Python as a child of a Nix-generated shell script. The shell also
+  # Keep the server as a child of a Nix-generated shell script. The shell also
   # supervises readiness because launchd KeepAlive cannot recover a process
   # that remains alive but never binds its API socket.
   readinessProbe = "http://${cfg.server.host}:${toString cfg.server.port}/health";
@@ -105,6 +100,12 @@
 in {
   options.myConfig.omlx = {
     enable = lib.mkEnableOption "oMLX inference server";
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.omlx;
+      defaultText = lib.literalExpression "pkgs.omlx";
+      description = "oMLX package (built from the in-repo subflake/package).";
+    };
     startupTimeoutSeconds = lib.mkOption {
       type = lib.types.ints.positive;
       default = 600;
@@ -145,24 +146,6 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    homebrew.enable = true;
-    homebrew.prefix = homebrewPrefix;
-    # No compatible oMLX package or upstream flake exists in this Nix input;
-    # keep it on the upstream Homebrew formula and allow upgrades so new
-    # model/runtime support (for example qwen4_moe in oMLX 0.8.5+) can land.
-    homebrew.taps = [
-      {
-        name = "jundot/omlx";
-        clone_target = "https://github.com/jundot/omlx";
-      }
-    ];
-    homebrew.brews = [
-      {
-        name = "jundot/omlx/omlx";
-        args = ["with-custom-kernel"];
-      }
-    ];
-
     launchd.daemons.metal-toolchain-mount = {
       script = metalToolchainMountScript;
       serviceConfig = {
@@ -187,7 +170,7 @@ in {
         StandardErrorPath = "${darwinHomeDir}/Library/Logs/omlx/server.error.log";
         EnvironmentVariables = {
           HOME = darwinHomeDir;
-          PATH = "/opt/homebrew/bin:/usr/bin:/bin";
+          PATH = "/usr/bin:/bin";
           PYTHONUNBUFFERED = "1";
         };
       };
@@ -202,9 +185,6 @@ in {
       rm -f "${modelDir}/qwen4-35b-a3b"
       ln -s "${modelPath}" "${modelDir}/qwen4-35b-a3b"
       chown -h ${primaryUser}:staff "${modelDir}/qwen4-35b-a3b"
-      if [ -f "${homebrewPrefix}/opt/omlx/libexec/lib/python3.11/site-packages/mlx/lib/libmlx.dylib" ]; then
-        /usr/bin/codesign --force --sign - "${homebrewPrefix}/opt/omlx/libexec/lib/python3.11/site-packages/mlx/lib/libmlx.dylib"
-      fi
     '';
 
     myConfig.serviceRegistry = commonLib.mkServiceRegistry "omlx" {

@@ -34,22 +34,27 @@
     {
       config.myConfig.users = [{name = "monkey";}];
       config.myConfig.omlx.enable = true;
+      config.myConfig.omlx.package = pkgs.writeShellScriptBin "omlx" ''exec "$@"'';
     }
   ];
 
   evaluated = (lib.evalModules {inherit modules;}).config;
-  omlxBrew = builtins.head evaluated.homebrew.brews;
-  omlxTap = builtins.head evaluated.homebrew.taps;
   omlxDaemon = evaluated.launchd.daemons.omlx or {};
   mountDaemon = evaluated.launchd.daemons.metal-toolchain-mount or {};
   omlxDaemonService = omlxDaemon.serviceConfig or {};
 in {
-  omlxCustomKernelHomebrewTest = pkgs.runCommand "test-omlx-custom-kernel-homebrew" {} ''
-    ${
-      if omlxBrew.args == ["with-custom-kernel"]
-      then ''echo "oMLX custom-kernel Homebrew args are enabled: OK"''
-      else ''echo "oMLX custom-kernel Homebrew args are missing"; exit 1''
-    }
+  omlxPackageWiringTest = pkgs.runCommand "test-omlx-package-wiring" {} ''
+    SCRIPT=${omlxDaemon.command or ""}
+    if grep -q -- "omlx" "$SCRIPT" && grep -q -- "serve" "$SCRIPT"; then
+      echo "oMLX uses a nix-provided package command: OK"
+    else
+      echo "FAIL: oMLX daemon must run the nix-provided omlx package"; exit 1
+    fi
+    if grep -q -- "/opt/homebrew/opt/omlx" "$SCRIPT"; then
+      echo "FAIL: oMLX daemon must not depend on Homebrew runtime paths"; exit 1
+    else
+      echo "oMLX does not depend on Homebrew runtime paths: OK"
+    fi
     touch $out
   '';
 
@@ -105,15 +110,6 @@ in {
       if lib.hasInfix "/Volumes/MetalToolchainCryptex" (mountDaemon.script or "")
       then ''echo "Metal toolchain Cryptex mountpoint is configured: OK"''
       else ''echo "FAIL: Metal toolchain mountpoint is missing"; exit 1''
-    }
-    touch $out
-  '';
-
-  omlxHomebrewUpdatePolicyTest = pkgs.runCommand "test-omlx-homebrew-update-policy" {} ''
-    ${
-      if (omlxTap.force_auto_update or true)
-      then ''echo "Homebrew oMLX tap updates are allowed: OK"''
-      else ''echo "FAIL: Homebrew oMLX tap must allow updates for new model/runtime support"; exit 1''
     }
     touch $out
   '';
