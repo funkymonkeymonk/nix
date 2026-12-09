@@ -158,12 +158,9 @@
       });
       # These GDAL tests need external network/SWIFT configuration and fail in the host build environment.
       gdal = prev.gdal.overrideAttrs (old: {
-        disabledTestPaths =
-          (old.disabledTestPaths or [])
-          ++ [
-            "ogr/ogr_sqlite.py::test_ogr_sqlite_25"
-            "gcore/vsiswift.py::test_vsiswift_real_server_errors_d"
-          ];
+        disabledTests =
+          (old.disabledTests or [])
+          ++ ["test_ogr_sqlite_25" "test_vsiswift_real_server_errors_d" "test_vsicurl_streaming_real_resource"];
       });
       # Use an ephemeral port for its local responder so tests don't collide with a host service on 8080.
       pook = prev.pook.overridePythonAttrs (old: {
