@@ -21,8 +21,6 @@
     };
     nativeBuildInputs = with python.pkgs; [setuptools wheel];
     build-system = with python.pkgs; [setuptools wheel];
-    # opencv4 supplies cv2; the upstream wheel metadata calls the distro opencv-python.
-    pythonRemoveDeps = ["opencv-python"];
     dependencies = with python.pkgs; [
       mlx
       transformers
@@ -35,7 +33,7 @@
       requests
       httpx
       llguidance
-      opencv4
+      opencv-python
       fastapi
       python-multipart
       starlette
@@ -153,6 +151,10 @@
       # Mistral Common's upper bound excludes the current NumPy; its runtime has been smoke-tested with this interpreter's NumPy.
       mistral-common = prev.mistral-common.overridePythonAttrs (old: {
         pythonRelaxDeps = (old.pythonRelaxDeps or []) ++ ["numpy"];
+      });
+      # Its bad-URL test is affected by host proxy redirects in isolated Nix builds.
+      websocket-client = prev.websocket-client.overridePythonAttrs (old: {
+        disabledTests = (old.disabledTests or []) ++ ["test_bad_urls"];
       });
     };
   };
