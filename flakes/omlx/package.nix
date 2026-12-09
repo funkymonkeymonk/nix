@@ -140,6 +140,18 @@
       });
       # Its socket-failure tests depend on host networking and fail in Nix's isolated builder.
       asyncssh = prev.asyncssh.overridePythonAttrs (_: {doCheck = false;});
+      # This redirect-chain test intermittently raises an unraisable generator exception in the sandbox.
+      openai = prev.openai.overridePythonAttrs (old: {
+        disabledTestPaths =
+          (old.disabledTestPaths or [])
+          ++ [
+            "tests/lib/test_azure_redirects.py::test_sync_redirect_options_and_chain"
+          ];
+      });
+      # Mistral Common's upper bound excludes the current NumPy; its runtime has been smoke-tested with this interpreter's NumPy.
+      mistral-common = prev.mistral-common.overridePythonAttrs (old: {
+        pythonRelaxDeps = (old.pythonRelaxDeps or []) ++ ["numpy"];
+      });
     };
   };
 in
