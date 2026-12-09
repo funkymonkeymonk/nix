@@ -42,6 +42,7 @@
   omlxDaemon = evaluated.launchd.daemons.omlx or {};
   mountDaemon = evaluated.launchd.daemons.metal-toolchain-mount or {};
   omlxDaemonService = omlxDaemon.serviceConfig or {};
+  omlxPackage = pkgs.omlx;
 in {
   omlxPackageWiringTest = pkgs.runCommand "test-omlx-package-wiring" {} ''
     SCRIPT=${omlxDaemon.command or ""}
@@ -55,6 +56,23 @@ in {
     else
       echo "oMLX does not depend on Homebrew runtime paths: OK"
     fi
+    touch $out
+  '';
+
+  omlxRuntimeDependenciesTest = pkgs.runCommand "test-omlx-runtime-dependencies" {} ''
+    ${
+      if
+        builtins.all
+        (name: builtins.elem name omlxPackage.passthru.pythonRuntimeImports)
+        [
+          "mlx.core"
+          "mlx_lm"
+          "mlx_vlm.embedding_loader"
+          "mlx_embeddings"
+        ]
+      then ''echo "oMLX runtime import smoke list includes required MLX modules: OK"''
+      else ''echo "FAIL: required MLX runtime imports are not covered by the oMLX package smoke check"; exit 1''
+    }
     touch $out
   '';
 
