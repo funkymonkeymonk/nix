@@ -12,10 +12,6 @@
         type = lib.types.attrs;
         default = {};
       };
-      options.homebrew = lib.mkOption {
-        type = lib.types.attrs;
-        default = {};
-      };
       options.launchd.user.agents = lib.mkOption {
         type = lib.types.attrs;
         default = {};
