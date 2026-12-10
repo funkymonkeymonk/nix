@@ -14,7 +14,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   home-manager:
-    url: github:nix-community/home-manager/5f5abf5eb8de62d954232f3797b5bf4505656b91
+    url: github:nix-community/home-manager/24e60be4c1e46ad242ef55631be1eabcb5f4065e
     inputs:
       nixpkgs:
         follows: nixpkgs

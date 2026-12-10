@@ -15,7 +15,7 @@
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     determinate.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager/5f5abf5eb8de62d954232f3797b5bf4505656b91";
+    home-manager.url = "github:nix-community/home-manager/24e60be4c1e46ad242ef55631be1eabcb5f4065e";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
