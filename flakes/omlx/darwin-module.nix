@@ -7,11 +7,9 @@
   ...
 }: let
   cfg = config.myConfig.omlx;
-  primaryUser =
-    if config.myConfig.users != []
-    then (builtins.head config.myConfig.users).name
-    else "root";
-  darwinHomeDir = "/Users/${primaryUser}";
+  commonLib = import ../../modules/common/lib.nix {inherit lib;};
+  primaryUser = commonLib.primaryUser config;
+  darwinHomeDir = commonLib.darwinHomeDir config;
   modelDir = "${darwinHomeDir}/.omlx/models";
   cacheDir = "${darwinHomeDir}/.omlx/cache";
   logDir = "${darwinHomeDir}/.omlx/logs";
@@ -186,13 +184,12 @@ in {
       chown -h ${primaryUser}:staff "${modelDir}/qwen4-35b-a3b"
     '';
 
-    myConfig.serviceRegistry = lib.optionalAttrs cfg.enable {
-      omlx = {
-        name = "oMLX";
-        port = cfg.server.port;
-        launchdLabel = "org.omlx.server";
-        errorLog = "${darwinHomeDir}/Library/Logs/omlx/server.error.log";
-      };
+    myConfig.serviceRegistry = commonLib.mkServiceRegistry "omlx" {
+      displayName = "oMLX";
+      port = cfg.server.port;
+      label = "org.omlx.server";
+      errorLog = "${darwinHomeDir}/Library/Logs/omlx/server.error.log";
+      enabled = cfg.enable;
     };
   };
 }

@@ -12,6 +12,7 @@ on:
     paths:
       - ".github/workflows/omlx-upstream.yml"
       - "flakes/omlx/**"
+      - "packages/mlx-metal/**"
   schedule:
     # Track upstream oMLX releases weekly.
     - cron: '0 7 * * 1'
