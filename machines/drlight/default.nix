@@ -73,8 +73,8 @@ in {
       opencode.providers = lib.mkForce {
         local-bifrost = {
           name = "MegamanX Bifrost";
-           npm = "@ai-sdk/openai-compatible";
-           baseURL = "http://megamanx:8081/v1";
+          npm = "@ai-sdk/openai-compatible";
+          baseURL = "http://megamanx:8081/v1";
           models."omlx/qwen4-35b-a3b".name = "Qwen4 35B A3B (oMLX)";
           dynamicModels = true;
           onePasswordItem = "Bifrost OpenChamber API Key/credential";
