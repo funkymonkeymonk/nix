@@ -159,6 +159,10 @@
       websocket-client = prev.websocket-client.overridePythonAttrs (old: {
         disabledTests = (old.disabledTests or []) ++ ["test_bad_urls"];
       });
+      # Its multiprocess shared-lock tests use a hardcoded 1.5s timeout that flakes on a slow CI runner.
+      portalocker = prev.portalocker.overridePythonAttrs (old: {
+        disabledTests = (old.disabledTests or []) ++ ["test_shared_processes"];
+      });
       # These GDAL tests need external network/SWIFT configuration and fail in the host build environment.
       gdal = prev.gdal.overrideAttrs (old: {
         disabledTests =
