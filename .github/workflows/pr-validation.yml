@@ -41,9 +41,17 @@ jobs:
           skipPush: true
       - name: Install lint tools (pinned to flake.lock nixpkgs)
         run: |
-          NIXPKGS_OWNER=$(jq -r '.nodes.nixpkgs.locked.owner' flake.lock)
-          NIXPKGS_REPO=$(jq -r '.nodes.nixpkgs.locked.repo' flake.lock)
-          NIXPKGS_REV=$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock)
+          # Resolve the root's declared nixpkgs input rather than assuming the
+          # bare ".nodes.nixpkgs" node is the one the root uses.
+          NIXPKGS_NAME=$(jq -r '.nodes.root.inputs.nixpkgs' flake.lock)
+          NIXPKGS_LOCK=$(jq -r --arg n "$NIXPKGS_NAME" '.nodes[$n].locked' flake.lock)
+          if [ "$(echo "$NIXPKGS_LOCK" | jq -r '.type')" != "github" ]; then
+            echo "Error: root's nixpkgs input must be a github-type node" >&2
+            exit 1
+          fi
+          NIXPKGS_OWNER=$(echo "$NIXPKGS_LOCK" | jq -r '.owner')
+          NIXPKGS_REPO=$(echo "$NIXPKGS_LOCK" | jq -r '.repo')
+          NIXPKGS_REV=$(echo "$NIXPKGS_LOCK" | jq -r '.rev')
           NIXPKGS="github:${NIXPKGS_OWNER}/${NIXPKGS_REPO}/${NIXPKGS_REV}"
           nix profile add --accept-flake-config \
             "$NIXPKGS#alejandra" \

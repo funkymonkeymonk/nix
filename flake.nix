@@ -6,7 +6,7 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/78cc855faf4382e44b781c23bf9f456b924ef0e2";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.05";
 
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
@@ -15,7 +15,7 @@
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     determinate.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager";
+    home-manager.url = "github:nix-community/home-manager/24e60be4c1e46ad242ef55631be1eabcb5f4065e";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
@@ -44,6 +44,7 @@
 
     # Bifrost AI Gateway - high-performance LLM gateway
     bifrost.url = "github:maximhq/bifrost?ref=transports/v2.6.0";
+    bifrost.inputs.nixpkgs.follows = "nixpkgs";
 
     # OpenChamber web workspace for OpenCode. Pinned to the revision in
     # devenv.lock so flake and Machines builds evaluate the same source.
