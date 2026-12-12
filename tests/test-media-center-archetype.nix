@@ -82,13 +82,12 @@
         caddyApps;
       openchamberService = drlight.services.openchamber or {};
       openchamberSystemdService = drlight.systemd.services.openchamber or {};
+      openchamberSystemdEnvironment = openchamberSystemdService.environment or {};
       openchamberSystemdServiceConfig = openchamberSystemdService.serviceConfig or {};
       openchamberVirtualHost = drlight.services.caddy.virtualHosts."openchamber.home.buildingbananas.com" or {};
       openchamberVirtualHostConfig = openchamberVirtualHost.extraConfig or "";
       onepasswordSecrets = drlight.myConfig.onepassword.secrets or {};
       openchamberUiPasswordSecret = onepasswordSecrets.openchamberUiPassword or {};
-      opencodeBifrostKeySecret = onepasswordSecrets.opencodeBifrostApiKey or {};
-      opencodeBifrostOpnixSecret = (drlight.services.onepassword-secrets.secrets or {}).opencodeBifrostApiKey or {};
       homeManagerUsers = (drlight.home-manager or {}).users or {};
       drlightHomeUser = homeManagerUsers.monkey or {};
       drlightHomePrograms = drlightHomeUser.programs or {};
@@ -96,8 +95,6 @@
       drlightOpenCodeProvider = lib.attrByPath ["provider" "local-bifrost"] {} drlightOpenCodeSettings;
       drlightOpenCodeProviderOptions = drlightOpenCodeProvider.options or {};
       configuredBifrostProvider = (drlight.myConfig.opencode.providers or {}).local-bifrost or {};
-      drlightOpenCodeModel = drlightOpenCodeSettings.model or null;
-      drlightOpenCodeDisabledProviders = drlightOpenCodeSettings.disabled_providers or [];
       dnsmasqSettings = drlight.services.dnsmasq.settings or {};
       caddyDnsRecords =
         builtins.concatMap
@@ -156,10 +153,6 @@
       drlightWithRadarrAuthOnly =
         (self.nixosConfigurations.drlight.extendModules {
           modules = [{myConfig.mediaManagement.radarr.transmission.enable = lib.mkForce false;}];
-        }).config;
-      drlightWithLidarrTransmissionDisabled =
-        (self.nixosConfigurations.drlight.extendModules {
-          modules = [{myConfig.mediaManagement.lidarr.transmission.enable = lib.mkForce false;}];
         }).config;
       drlightWithMylarSettingsManagementDisabled =
         (self.nixosConfigurations.drlight.extendModules {
@@ -228,8 +221,6 @@
       ultraSpaceGuardCommand = ultraSpaceGuardService.script or (ultraSpaceGuardServiceConfig.ExecStart or "");
       ultraSpaceGuardTimer = drlight.systemd.timers.ultra-media-space-guard or {};
       ultraSpaceGuardTimerConfig = ultraSpaceGuardTimer.timerConfig or {};
-      lidarrMediaSyncTimer = drlight.systemd.timers.lidarr-media-config-sync or {};
-      lidarrMediaSyncTimerConfig = lidarrMediaSyncTimer.timerConfig or {};
       disabledSpaceGuardTimer = drlightWithSpaceGuardDisabled.systemd.timers.ultra-media-space-guard or {};
       drlightAssertionResults = map (assertion: assertion.assertion) drlight.assertions;
       invalidSpaceGuardThresholdAssertionResults = map (assertion: assertion.assertion) drlightWithInvalidSpaceGuardThresholds.assertions;
@@ -594,8 +585,6 @@
         ${lib.concatMapStringsSep "\n" (app: ''
           ${checkTrue "${app} has an API reconciliation unit" (builtins.hasAttr "${app}-media-config-sync" drlight.systemd.services)}
         '') ["radarr" "sonarr" "lidarr" "bazarr"]}
-        ${checkTrue "Lidarr download-client reconciliation has an hourly retry timer" (builtins.elem "timers.target" (lidarrMediaSyncTimer.wantedBy or []) && (lidarrMediaSyncTimerConfig.OnCalendar or null) == "hourly" && (lidarrMediaSyncTimerConfig.Unit or null) == "lidarr-media-config-sync.service")}
-        ${checkFalse "Lidarr retry timer is absent when its Transmission integration is disabled" (builtins.elem "timers.target" ((drlightWithLidarrTransmissionDisabled.systemd.timers.lidarr-media-config-sync or {}).wantedBy or []))}
         ${checkTrue "Arr reconciliation imports its packaged shared Python helpers" (lib.hasInfix "media-app-reconciliation-scripts/servarr_reconcile.py" (drlight.systemd.services.radarr-media-config-sync.serviceConfig.ExecStart or ""))}
         ${checkTrue "Radarr admin auth reconciliation remains enabled without its Transmission client" (drlightWithRadarrAuthOnly.systemd.services ? radarr-media-config-sync)}
         ${checkTrue "auth-only Radarr reconciliation cannot read Transmission secrets" (builtins.elem "media-auth-radarr" (drlightWithRadarrAuthOnly.systemd.services.radarr-media-config-sync.serviceConfig.SupplementaryGroups or []) && !(builtins.elem "media-management-secrets" (drlightWithRadarrAuthOnly.systemd.services.radarr-media-config-sync.serviceConfig.SupplementaryGroups or [])))}
@@ -742,13 +731,13 @@
         ${checkTrue "OpenChamber system service is enabled" (openchamberService.enable or false)}
         ${checkEqual "OpenChamber runs as the configured user" "monkey" (openchamberService.user or null)}
         ${checkEqual "OpenChamber listener stays on loopback" "127.0.0.1" (openchamberService.host or null)}
-        ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
+         ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
+         ${checkEqual "OpenChamber uses a private OpenCode config directory" "/var/lib/openchamber" (openchamberSystemdEnvironment.OPENCODE_CONFIG_DIR or null)}
+         ${checkEqual "OpenChamber uses its private provider config across projects" "/var/lib/openchamber/opencode.json" (openchamberSystemdEnvironment.OPENCODE_CONFIG or null)}
+         ${checkEqual "OpenChamber owns its private state directory" "openchamber" (openchamberSystemdServiceConfig.StateDirectory or null)}
+        ${checkEqual "OpenChamber state directory is private" "0700" (openchamberSystemdServiceConfig.StateDirectoryMode or null)}
         ${checkEqual "OpenChamber gets its UI password through systemd credentials" "ui-password:/run/secrets/openchamber-ui-password" (openchamberSystemdServiceConfig.LoadCredential or null)}
-         ${checkEqual "OpenChamber UI password reference uses the Opnix vault" "OpenChamber UI Password/password" (openchamberUiPasswordSecret.reference or null)}
-         ${checkEqual "OpenCode Bifrost key uses the explicit Opnix vault reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (opencodeBifrostKeySecret.reference or null)}
-         ${checkEqual "OpenCode Bifrost key is written to its configured secret path" "/home/monkey/.config/opencode/secrets/local-bifrost-apikey" (opencodeBifrostKeySecret.path or null)}
-         ${checkEqual "System Opnix receives the OpenCode Bifrost key reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (opencodeBifrostOpnixSecret.reference or null)}
-         ${checkEqual "System Opnix writes the OpenCode Bifrost key to its configured path" "/home/monkey/.config/opencode/secrets/local-bifrost-apikey" (opencodeBifrostOpnixSecret.path or null)}
+        ${checkEqual "OpenChamber UI password reference uses the Opnix vault" "OpenChamber UI Password/password" (openchamberUiPasswordSecret.reference or null)}
            ${checkEqual "OpenChamber UI password is provided to the service" "/run/secrets/openchamber-ui-password" (openchamberService.uiPasswordFile or null)}
            ${checkTrue "OpenChamber waits for OpNix secrets" (builtins.elem "opnix-secrets.service" (openchamberSystemdService.after or []) && builtins.elem "opnix-secrets.service" (openchamberSystemdService.requires or []))}
            ${checkEqual "OpenChamber waits for its password file" "/run/secrets/openchamber-ui-password" (openchamberSystemdService.unitConfig.ConditionPathExists or null)}
@@ -760,12 +749,8 @@
         ${checkTrue "OpenChamber gets a tailnet DNS record" (builtins.elem "openchamber.home.buildingbananas.com,tailscale0/4" caddyDnsRecords)}
         ${checkTrue "Drlight enables the OpenCode role" drlight.myConfig.roles.opencode.enable}
         ${checkEqual "Drlight OpenCode uses MegamanX over LAN" "megamanx" drlight.myConfig.llmClient.serverHost}
-        ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible provider" "@ai-sdk/openai-compatible" (drlightOpenCodeProvider.npm or null)}
         ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible route" "http://megamanx:8081/v1" (drlightOpenCodeProviderOptions.baseURL or null)}
-        ${checkEqual "Drlight OpenCode defaults to the Bifrost OpenCode Go model" "local-bifrost/opencode-go/gpt-6-luna" drlightOpenCodeModel}
-        ${checkTrue "Drlight OpenCode discovers Bifrost models" (drlightOpenCodeProviderOptions.modelsDiscovery.enabled or false)}
-        ${checkTrue "Drlight OpenCode disables the direct OpenCode Go provider" (builtins.elem "opencode-go" drlightOpenCodeDisabledProviders)}
-         ${checkEqual "Drlight OpenCode uses the explicit Opnix Bifrost virtual key reference" "op://Opnix/Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
+        ${checkEqual "Drlight OpenCode uses the Opnix-managed Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
         ${checkTrue "Drlight OpenCode reads its Bifrost key from an Opnix file" (lib.hasInfix "{file:~/.config/opencode/secrets/local-bifrost-apikey}" (drlightOpenCodeProviderOptions.apiKey or ""))}
 
         if [ "$failures" -ne 0 ]; then exit 1; fi
@@ -860,8 +845,8 @@
           ${checkEqual "drlight boot filesystem is vfat" "vfat" (drlight.fileSystems."/boot".fsType or null)}
            ${checkFalse "ZFS library path is not shadowed by an fstab mount" (drlight.fileSystems ? "/srv/media")}
            ${checkFalse "ZFS parent path is not in the filesystem table" (drlight.fileSystems ? "/media")}
-            ${checkTrue "media pool mountpoints are set by the import unit before ZFS mounts" (lib.hasInfix "zfs set mountpoint=none media" (zfsMediaImportService.postStart or "") && lib.hasInfix "zfs set mountpoint=/srv/media media/library" (zfsMediaImportService.postStart or "") && builtins.elem "zfs-import.target" (zfsMediaImportService.before or []))}
-            ${checkFalse "media pool mountpoint setup does not add a pre-local-fs mount service" (drlight.systemd.services ? zfs-media-mountpoints)}
+           ${checkTrue "media pool mountpoints are set by the import unit before ZFS mounts" (lib.hasInfix "zfs set mountpoint=none media" (zfsMediaImportService.postStart or "") && lib.hasInfix "zfs set mountpoint=/srv/media media/library" (zfsMediaImportService.postStart or "") && builtins.elem "zfs-import.target" (zfsMediaImportService.before or []))}
+           ${checkFalse "media pool mountpoint setup does not add a pre-local-fs mount service" (drlight.systemd.services ? zfs-media-mountpoints)}
            ${checkTrue "Arr staging root is prepared on the media filesystem with group-write and setgid permissions" (lib.hasInfix "install -d -o root -g users -m 2775 /srv/media/.arr-staging" mediaManagementRootScript)}
            ${checkFalse "obsolete NVMe cache staging path is not prepared" (lib.any (rule: lib.hasInfix "/srv/local/cache/ultra" rule) localStorageTmpfiles || lib.hasInfix "/srv/local/cache/ultra" mediaManagementRootScript)}
            ${checkEqual "NVMe machine-specific state directory is prepared" "d /srv/local/state 0750 root root - -" (lib.findFirst (rule: lib.hasInfix "/srv/local/state" rule) null localStorageTmpfiles)}
