@@ -34,6 +34,18 @@ Push to main:
          Cachix push
 ```
 
+## Shared binary cache
+
+CI publishes successful system builds to the `funkymonkeymonk` Cachix cache.
+The cache URL and signing key are defined in the flake's `nixConfig` and shared
+Darwin/NixOS module, which configures deployed machines to use and trust it.
+Nix may ask users to accept the flake's cache settings the first time they use
+this flake; this is Nix's normal trust prompt for flake-provided configuration.
+
+Pull-request validation and deployment builds consume the cache but do not
+publish to it. Only trusted main-branch/release workflows that have the
+`CACHIX_AUTH_TOKEN` secret push artifacts.
+
 ## Tasks
 
 | Task | Duration | Description |

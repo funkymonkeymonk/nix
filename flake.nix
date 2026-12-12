@@ -3,6 +3,8 @@
 
   nixConfig = {
     extra-experimental-features = ["flakes" "nix-command"];
+    extra-substituters = ["https://funkymonkeymonk.cachix.org"];
+    extra-trusted-public-keys = ["funkymonkeymonk.cachix.org-1:SO7Wri4Z3GFCMY8IaX6u3okXKVX8qjMtxag2hwgG6uI="];
   };
 
   inputs = {

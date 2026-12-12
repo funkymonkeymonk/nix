@@ -76,6 +76,7 @@
   testNixUnitRunner = import ./test-nix-unit-runner.nix {inherit pkgs;};
   testDevBaseMigration = import ./test-dev-base-migration.nix {inherit pkgs;};
   testMachinesFoundation = import ./test-machines-foundation.nix {inherit pkgs inputs;};
+  testBinaryCache = import ./test-binary-cache.nix {inherit pkgs self;};
   testMachinesInventory = import ./test-machines-inventory.nix {inherit pkgs self inputs;};
   testNixosGarbageCollection = import ./test-nixos-garbage-collection.nix {inherit pkgs;};
   testMachineCatalogConstructor = import ./test-machine-catalog-constructor.nix {inherit pkgs;};
@@ -152,6 +153,7 @@ in
     nix-unit-runner = testNixUnitRunner.nixUnitRunner;
     dev-base-migration = testDevBaseMigration.devBaseMigration;
     machines-secret-profiles = testMachinesFoundation.machinesSecretProfiles;
+    binary-cache-configuration = testBinaryCache.binaryCacheConfiguration;
     machines-inventory = testMachinesInventory.machinesInventory;
     drlight-facter-report = testMachinesInventory.drlightFacterReportTest;
     machine-catalog-constructor = testMachineCatalogConstructor.catalogMachineConstructor;
