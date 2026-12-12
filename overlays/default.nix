@@ -40,6 +40,9 @@
   # WHY: pins the MLX Audio package used by Apple-Silicon inference tools.
   # REMOVE WHEN: nixpkgs provides a compatible MLX Audio package and runtime.
   mlx-audio = final.callPackage ../packages/mlx-audio {};
+  # WHY: packages oMLX from upstream GitHub source for Darwin inference hosts.
+  # REMOVE WHEN: nixpkgs provides a compatible oMLX package or this workflow is retired.
+  omlx = final.callPackage ../flakes/omlx/package.nix {};
   # WHY: pins MLX-LM for the configured Apple-Silicon model workflows.
   # REMOVE WHEN: nixpkgs provides a compatible MLX-LM package and runtime.
   mlx-lm = final.callPackage ../packages/mlx-lm {};

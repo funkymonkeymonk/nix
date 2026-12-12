@@ -301,11 +301,11 @@ in
     obsidian-options = testObsidian.obsidianOptionsTest;
     obsidian-custom-options = testObsidian.obsidianCustomOptionsTest;
 
-    # oMLX Darwin boot service and deliberately managed Homebrew fallback
-    omlx-custom-kernel-homebrew = testOmlx.omlxCustomKernelHomebrewTest;
+    # oMLX Darwin boot service (nix-packaged runtime)
+    omlx-package-wiring = testOmlx.omlxPackageWiringTest;
+    omlx-runtime-dependencies = testOmlx.omlxRuntimeDependenciesTest;
     omlx-boot-daemon = testOmlx.omlxBootDaemonTest;
     omlx-metal-toolchain-mount-boot-daemon = testOmlx.metalToolchainMountDaemonTest;
-    omlx-homebrew-update-policy = testOmlx.omlxHomebrewUpdatePolicyTest;
 
     # NixOS module option tests
     typed-attrs-options = testNixosModules.typedAttrsOptionsTest;

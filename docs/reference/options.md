@@ -345,6 +345,7 @@ or changing a `myConfig.*` option.
 | `logLevel` | one of "trace", "debug", "info", "warning", "error" | `"info"` | oMLX log level |
 | `maxConcurrentRequests` | positive integer, meaning >0 | `4` | Maximum concurrent oMLX requests; increase only after measuring queueing and memory pressure. |
 | `memoryGuardGb` | positive integer, meaning >0 | `96` | Maximum oMLX process memory in GB |
+| `package` | package | `pkgs.omlx` | oMLX package (built from the in-repo oMLX flake). |
 | `server.host` | string | `"127.0.0.1"` | Bind address for oMLX; keep it on loopback behind Bifrost. |
 | `server.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `8300` | Port for oMLX's OpenAI-compatible API |
 | `startupTimeoutSeconds` | positive integer, meaning >0 | `600` | Maximum time to wait for oMLX's health endpoint after launch before launchd restarts it. |
