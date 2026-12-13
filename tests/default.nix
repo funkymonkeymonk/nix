@@ -65,7 +65,7 @@
   testZero = import ./test-zero.nix {inherit pkgs self;};
   testCoreBootstrap = import ./test-phase5-core-bootstrap.nix {inherit pkgs self inputs;};
   testPhase3Zero = import ./test-phase3-zero.nix {inherit pkgs self inputs;};
-  testLydiaMigration = import ./test-lydia-migration.nix {inherit pkgs self inputs;};
+  testDarwinMachines = import ./test-darwin-machines.nix {inherit pkgs self inputs;};
   testPhase2Cattle = import ./test-phase2-cattle.nix {inherit pkgs self;};
   testLibrary =
     if self != null
@@ -336,7 +336,7 @@ in
     phase3-zero = testPhase3Zero.phase3ZeroTest;
     phase3-zero-flake-parts = testPhase3Zero.phase3ZeroFlakePartsTest;
 
-    lydia-migration = testLydiaMigration.lydiaMigrationTest;
+    darwin-machines = testDarwinMachines.darwinMachinesTest;
 
     # library/lib/mk-system.nix builder tests
     mk-darwin-system =

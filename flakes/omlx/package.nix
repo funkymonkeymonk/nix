@@ -22,10 +22,12 @@
     };
     nativeBuildInputs = with python.pkgs; [setuptools wheel];
     build-system = with python.pkgs; [setuptools wheel];
+    # Remove opencv-python and datasets to reduce build graph size; use opencv4 instead.
+    # These are only needed for training and video processing, not for inference.
+    pythonRemoveDeps = ["opencv-python" "datasets"];
     dependencies = with python.pkgs; [
       mlx
       transformers
-      datasets
       jinja2
       sentencepiece
       miniaudio
@@ -34,7 +36,7 @@
       requests
       httpx
       llguidance
-      opencv-python
+      opencv4
       fastapi
       python-multipart
       starlette
