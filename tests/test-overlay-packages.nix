@@ -108,41 +108,6 @@
       touch $out
     '';
 
-  # Test that evalscope (ModelScope EvalScope LLM eval CLI) builds and its
-  # binary works
-  evalscopePackageTest =
-    pkgs.runCommand "test-evalscope-package"
-    {
-      nativeBuildInputs = [pkgs.evalscope];
-    }
-    ''
-      echo "=== Testing evalscope package ==="
-
-      if command -v evalscope > /dev/null 2>&1; then
-        echo "  evalscope binary found: OK"
-      else
-        echo "  evalscope binary NOT FOUND!"
-        exit 1
-      fi
-
-      if evalscope --help > /dev/null 2>&1; then
-        echo "  evalscope --help exits successfully: OK"
-      else
-        echo "  evalscope --help failed!"
-        exit 1
-      fi
-
-      if python -c 'import modelscope' > /dev/null 2>&1; then
-        echo "  FAIL: ModelScope is still in the EvalScope runtime closure"
-        exit 1
-      else
-        echo "  ModelScope is not in the EvalScope runtime closure: OK"
-      fi
-
-      echo "evalscope package test passed"
-      touch $out
-    '';
-
   # Test that pi-coding-agent (pi CLI) builds and its binary works
   piCodingAgentPackageTest =
     pkgs.runCommand "test-pi-coding-agent-package"
@@ -169,80 +134,6 @@
       fi
 
       echo "pi-coding-agent package test passed"
-      touch $out
-    '';
-
-  # Test that bigcodebench (code generation/execution benchmark) builds and
-  # its generate CLI entry point works
-  bigcodebenchPackageTest =
-    pkgs.runCommand "test-bigcodebench-package"
-    {
-      nativeBuildInputs = [pkgs.bigcodebench];
-    }
-    ''
-      echo "=== Testing bigcodebench package ==="
-
-      if command -v bigcodebench.generate > /dev/null 2>&1; then
-        echo "  bigcodebench.generate binary found: OK"
-      else
-        echo "  bigcodebench.generate binary NOT FOUND!"
-        exit 1
-      fi
-
-      if bigcodebench.generate --help > /dev/null 2>&1; then
-        echo "  bigcodebench.generate --help exits successfully: OK"
-      else
-        echo "  bigcodebench.generate --help failed!"
-        exit 1
-      fi
-
-      echo "bigcodebench package test passed"
-      touch $out
-    '';
-
-  # Test that openai-evals (OpenAI's `evals` framework) builds and its
-  # `oaieval` CLI entry point works
-  openaiEvalsPackageTest =
-    pkgs.runCommand "test-openai-evals-package"
-    {
-      nativeBuildInputs = [pkgs.openai-evals];
-      # evals/registry.py instantiates an OpenAI() client at module import
-      # time, which requires an API key present in the environment even
-      # just to import the module (see the package's comment on
-      # env.OPENAI_API_KEY).
-      OPENAI_API_KEY = "sk-test-dummy";
-    }
-    ''
-      echo "=== Testing openai-evals package ==="
-
-      if command -v oaieval > /dev/null 2>&1; then
-        echo "  oaieval binary found: OK"
-      else
-        echo "  oaieval binary NOT FOUND!"
-        exit 1
-      fi
-
-      if oaieval --help > /dev/null 2>&1; then
-        echo "  oaieval --help exits successfully: OK"
-      else
-        echo "  oaieval --help failed!"
-        exit 1
-      fi
-
-      echo "openai-evals package test passed"
-      touch $out
-    '';
-
-  humanevalMbppPackageTest =
-    pkgs.runCommand "test-humaneval-mbpp-package"
-    {
-      nativeBuildInputs = [pkgs.humaneval-mbpp];
-    }
-    ''
-      evaluate_functional_correctness --help >/dev/null
-      mbpp-eval --help >/dev/null
-      test -f ${pkgs.humaneval-mbpp}/share/humaneval/HumanEval.jsonl.gz
-      test -f ${pkgs.humaneval-mbpp}/share/mbpp/mbpp.jsonl
       touch $out
     '';
 }

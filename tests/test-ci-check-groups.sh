@@ -15,7 +15,7 @@ if [[ "$1" == eval ]]; then
   if [[ "$*" == *builtins.currentSystem* ]]; then
     printf '%s\n' 'x86_64-linux'
   elif [[ "$*" == *'.#checks.x86_64-linux'* ]]; then
-    printf '%s\n' '["core-packages","foundation-options","module-coverage","nixos-vector-enabled","onepassword-guard","overlay-openai-evals","overlay-rtk","vector-options","vm-packages","vm-role-developer","vm-role-foundation","vm-role-generator","vm-ssh","vm-ssh-target","vm-users"]'
+    printf '%s\n' '["core-packages","foundation-options","module-coverage","nixos-vector-enabled","onepassword-guard","overlay-rtk","vector-options","vm-packages","vm-role-developer","vm-role-foundation","vm-role-generator","vm-ssh","vm-ssh-target","vm-users"]'
   else
     echo "unexpected nix evaluation: $*" >&2
     exit 64
@@ -72,7 +72,7 @@ run_plan pr '{"batchSize":4}'
 assert_output matrix '{"include":[{"checks":["core-packages","foundation-options","nixos-vector-enabled","onepassword-guard"]},{"checks":["vector-options","vm-role-generator"]}]}'
 
 run_plan extended '{"batchSize":5}'
-assert_output matrix '{"include":[{"checks":["module-coverage","overlay-openai-evals","overlay-rtk"]}]}'
+assert_output matrix '{"include":[{"checks":["module-coverage","overlay-rtk"]}]}'
 
 run_plan vm '{"batchSize":10}'
 assert_output matrix '{"include":[{"checks":["vm-packages","vm-role-developer","vm-role-foundation","vm-ssh","vm-ssh-target","vm-users"]}]}'
@@ -94,7 +94,7 @@ run_plan non-vm '{"batchSize":3,"checkPrefixes":["vector-","nixos-vector-"]}'
 assert_output matrix '{"include":[{"checks":["nixos-vector-enabled","vector-options"]}]}'
 
 run_plan non-vm '{"batchSize":20,"checkPrefixes":["no-such-check-prefix"]}'
-assert_output matrix '{"include":[{"checks":["core-packages","foundation-options","nixos-vector-enabled","onepassword-guard","overlay-openai-evals","overlay-rtk","vector-options","vm-role-generator"]}]}'
+assert_output matrix '{"include":[{"checks":["core-packages","foundation-options","nixos-vector-enabled","onepassword-guard","overlay-rtk","vector-options","vm-role-generator"]}]}'
 
 : > "$MOCK_NIX_CALLS"
 bash "$SCRIPT" build non-vm '{"checks":["vector-options","nixos-vector-enabled"],"maxJobs":2}'
@@ -129,7 +129,6 @@ assert_not_build_argument '.#checks.x86_64-linux.module-coverage'
 : > "$MOCK_NIX_CALLS"
 bash "$SCRIPT" build extended '{"maxJobs":2}'
 assert_build_argument '.#checks.x86_64-linux.module-coverage'
-assert_build_argument '.#checks.x86_64-linux.overlay-openai-evals'
 assert_build_argument '.#checks.x86_64-linux.overlay-rtk'
 assert_not_build_argument '.#checks.x86_64-linux.core-packages'
 

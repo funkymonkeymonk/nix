@@ -14,7 +14,7 @@
   in {
     packages =
       {
-        inherit (pkgs) rtk yaks lm-eval lighteval bfcl-eval bigcodebench evalscope openai-evals humaneval-mbpp bifrost-ui bifrost-http;
+        inherit (pkgs) rtk yaks bifrost-ui bifrost-http;
         devenv = pkgs.devenv;
         installer = pkgs.callPackage ../packages/installer {};
         installer-ready = pkgs.callPackage ../packages/installer-ready {};

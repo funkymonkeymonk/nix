@@ -185,19 +185,13 @@ in
     foundation-packages = testPackages.foundationPackagesTest;
     ste-linter-package = testPackages.steLinterPackageTest;
 
-    # Overlay package build tests (rtk, yaks, pi-coding-agent, bigcodebench, evalscope)
+    # Overlay package build tests (rtk, yaks, pi-coding-agent)
     overlay-qwen4-4bit = testOverlayPackages.qwen4PackageTest;
     overlay-rtk = testOverlayPackages.rtkPackageTest;
     overlay-jj-hooks = testOverlayPackages.jjHooksPackageTest;
     overlay-jellyfin-webhook-plugin = testOverlayPackages.jellyfinWebhookPluginPackageTest;
     overlay-yaks = testOverlayPackages.yaksPackageTest;
     overlay-pi-coding-agent = testOverlayPackages.piCodingAgentPackageTest;
-    overlay-bigcodebench = testOverlayPackages.bigcodebenchPackageTest;
-    overlay-evalscope = testOverlayPackages.evalscopePackageTest;
-    overlay-openai-evals = testOverlayPackages.openaiEvalsPackageTest;
-
-    # Benchmark package build tests (HumanEval + MBPP)
-    overlay-humaneval-mbpp = testOverlayPackages.humanevalMbppPackageTest;
 
     # Cross-platform option guard tests (Darwin vs Linux branches in role modules)
     cross-platform-desktop-guard = testCrossPlatformGuards.crossPlatformDesktopGuardTest;
@@ -251,10 +245,6 @@ in
 
     # Structural / deduplication tests
     zsh-enable-single-location = testPackages.zshEnableSingleLocationTest;
-
-    # bfcl benchmark package metadata (see comment on the test itself for
-    # why this doesn't force a full build)
-    bfcl-package-metadata = testPackages.bfclPackageMetadataTest;
 
     # Sketchybar removal regression tests (module was removed — see AGENTS.md history)
     sketchybar-module-removed = testSketchybarRemoved.sketchybarModuleRemovedTest;

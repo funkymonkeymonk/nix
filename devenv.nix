@@ -7,15 +7,6 @@
   devenvPackages = import ./modules/roles/devenv-packages.nix {pkgs = devenvPkgs;};
   developerPackages = import ./modules/roles/developer-packages.nix {pkgs = devenvPkgs;};
 
-  # Benchmarking suites are not in upstream nixpkgs; call them directly from
-  # the repo packages so they are available in the devenv shell and tasks.
-  lm-eval = pkgs.callPackage ./packages/benchmarks/lm-eval {};
-  lighteval = pkgs.callPackage ./packages/benchmarks/lighteval {};
-  bfcl-eval = pkgs.callPackage ./packages/benchmarks/bfcl {};
-  bigcodebench = pkgs.callPackage ./packages/benchmarks/bigcodebench {};
-  evalscope = pkgs.callPackage ./packages/benchmarks/evalscope {};
-  openai-evals = pkgs.callPackage ./packages/benchmarks/openai-evals {};
-  humaneval-mbpp = pkgs.callPackage ./packages/benchmarks/humaneval-mbpp {};
   grafanaSkillPaths = [
     "grafana-core/dashboarding"
     "grafana-core/promql"
@@ -236,15 +227,6 @@ in {
       # CI and deployment
       pkgs.cachix
       pkgs.deploy-rs
-
-      # LLM benchmarking suites
-      lm-eval
-      lighteval
-      bfcl-eval
-      bigcodebench
-      evalscope
-      openai-evals
-      humaneval-mbpp
 
       # Utility
       pkgs.rsync
@@ -1124,20 +1106,365 @@ in {
     # LLM / BENCHMARK TASKS
     # ============================================
 
-    "benchmark:all" = {
-      description = "Run all benchmark tasks";
-      after = [
-        "benchmark:lm-eval-gsm8k"
-        "benchmark:lm-eval-mini"
-        "benchmark:lm-eval-leaderboard"
-        "benchmark:lighteval-gsm8k"
-        "benchmark:bfcl-smoke"
-        "benchmark:bigcodebench"
-        "benchmark:evalscope-arc"
-        "benchmark:openai-evals"
-        "benchmark:humaneval-mbpp"
-      ];
-      exec = "echo '✓ All benchmark tasks complete'";
+    # Throughput and stress benchmarks for the local oMLX + Bifrost stack.
+    # Run on the serving host (MegamanX) and probe loopback directly so the
+    # numbers isolate inference throughput from gateway overhead. Only tools
+    # available in the devenv shell are used; timing is whole-second for the
+    # macOS/BSD host.
+    "benchmark:throughput" = {
+      description = "Sweep prompt sizes at concurrency 1 against local oMLX and report tokens/second";
+      exec = ''
+        set -euo pipefail
+
+        OMLX_URL="''${OMLX_URL:-http://127.0.0.1:8300/v1}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
+        MAX_OUTPUT="''${MAX_OUTPUT:-512}"
+        INPUT_TIERS="''${INPUT_TIERS:-512 2048 4096}"
+        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/throughput}"
+
+        echo "=== oMLX single-connection throughput sweep (model: $MODEL) ==="
+        mkdir -p "$OUTPUT_DIR"
+        : > "$OUTPUT_DIR/metrics.jsonl"
+
+        run_step() {
+          input_tokens=$1
+          target_chars=$((input_tokens * 4))
+          prompt=""
+          while [ "''${#prompt}" -lt "$target_chars" ]; do
+            prompt="''${prompt}The quick brown fox jumps over the lazy dog. "
+          done
+          prompt=$(printf '%s' "$prompt" | head -c "$target_chars")
+
+          payload=$(jq -n --arg model "$MODEL" --arg prompt "$prompt" --argjson max_tokens "$MAX_OUTPUT" \
+            '{model: $model, messages: [{role: "user", content: $prompt}], stream: false, max_tokens: $max_tokens, temperature: 0}')
+
+          start_ts=$(date +%s)
+          response=$(curl -fsS --max-time 300 "$OMLX_URL/chat/completions" \
+            -H "Content-Type: application/json" -d "$payload")
+          end_ts=$(date +%s)
+          elapsed=$((end_ts - start_ts))
+          [ "$elapsed" -lt 1 ] && elapsed=1
+
+          prompt_tokens=$(printf '%s' "$response" | jq -r '.usage.prompt_tokens // 0')
+          completion_tokens=$(printf '%s' "$response" | jq -r '.usage.completion_tokens // 0')
+          total_tokens=$((prompt_tokens + completion_tokens))
+          LAST_PROMPT_TOKENS=$prompt_tokens
+          LAST_COMPLETION_TOKENS=$completion_tokens
+          LAST_ELAPSED=$elapsed
+
+          printf '  [%d prompt tokens] elapsed=%ss prompt=%d completion=%d total=%d\n' \
+            "$input_tokens" "$elapsed" "$prompt_tokens" "$completion_tokens" "$total_tokens"
+          jq -n --arg model "$MODEL" --argjson input_tokens "$input_tokens" \
+            --argjson elapsed_s "$elapsed" --argjson prompt_tokens "$prompt_tokens" \
+            --argjson completion_tokens "$completion_tokens" --argjson total_tokens "$total_tokens" \
+            '{model: $model, concurrency: 1, input_tokens: $input_tokens, elapsed_s: $elapsed_s, prompt_tokens: $prompt_tokens, completion_tokens: $completion_tokens, total_tokens: $total_tokens}' \
+            >> "$OUTPUT_DIR/metrics.jsonl"
+        }
+
+        echo "-- warmup request --"
+        warmup_payload=$(jq -n --arg model "$MODEL" \
+          '{model: $model, messages: [{role: "user", content: "warmup"}], stream: false, max_tokens: 1, temperature: 0}')
+        curl -fsS --max-time 60 "$OMLX_URL/chat/completions" \
+          -H "Content-Type: application/json" -d "$warmup_payload" > /dev/null
+
+        total_prompt_tokens=0
+        total_completion_tokens=0
+        total_elapsed=0
+        steps=0
+        for tier in $INPUT_TIERS; do
+          run_step "$tier"
+          total_prompt_tokens=$((total_prompt_tokens + LAST_PROMPT_TOKENS))
+          total_completion_tokens=$((total_completion_tokens + LAST_COMPLETION_TOKENS))
+          total_elapsed=$((total_elapsed + LAST_ELAPSED))
+          steps=$((steps + 1))
+        done
+
+        echo ""
+        echo "=== Summary ==="
+        awk -v p="$total_prompt_tokens" -v c="$total_completion_tokens" -v e="$total_elapsed" -v s="$steps" 'BEGIN {
+          printf "  steps completed: %d\n", s
+          printf "  aggregate tokens/second: %.2f\n", (e > 0 ? (p + c) / e : 0)
+          printf "  total tokens: %d\n", p + c
+        }'
+        echo "Results written to $OUTPUT_DIR/metrics.jsonl"
+      '';
+    };
+
+    "benchmark:concurrency" = {
+      description = "Sweep concurrent request waves against local oMLX and report aggregate throughput";
+      exec = ''
+        set -uo pipefail
+
+        OMLX_URL="''${OMLX_URL:-http://127.0.0.1:8300/v1}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
+        CONCURRENCY_LEVELS="''${CONCURRENCY_LEVELS:-2 4 8}"
+        REQUESTS_PER_LEVEL="''${REQUESTS_PER_LEVEL:-20}"
+        MAX_OUTPUT="''${MAX_OUTPUT:-512}"
+        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/concurrency}"
+        mkdir -p "$OUTPUT_DIR"
+        : > "$OUTPUT_DIR/metrics.jsonl"
+
+        request_worker() {
+          concurrency=$1
+          request_id=$2
+          output_file=$3
+          case $((request_id % 3)) in
+            0) input_tokens=512 ;;
+            1) input_tokens=2048 ;;
+            2) input_tokens=4096 ;;
+          esac
+          target_chars=$((input_tokens * 4))
+          prompt=""
+          while [ "''${#prompt}" -lt "$target_chars" ]; do
+            prompt="''${prompt}The quick brown fox jumps over the lazy dog. "
+          done
+          prompt=$(printf '%s' "$prompt" | head -c "$target_chars")
+          payload=$(jq -n --arg model "$MODEL" --arg prompt "$prompt" --argjson max_tokens "$MAX_OUTPUT" \
+            '{model: $model, messages: [{role: "user", content: $prompt}], stream: false, max_tokens: $max_tokens, temperature: 0}')
+          start_ts=$(date +%s)
+          if response=$(curl -fsS --max-time 300 "$OMLX_URL/chat/completions" \
+            -H "Content-Type: application/json" -d "$payload"); then
+            ok=true
+          else
+            response='{}'
+            ok=false
+          fi
+          end_ts=$(date +%s)
+          elapsed=$((end_ts - start_ts))
+          [ "$elapsed" -lt 1 ] && elapsed=1
+          prompt_tokens=$(printf '%s' "$response" | jq -r '.usage.prompt_tokens // 0' 2>/dev/null || echo 0)
+          completion_tokens=$(printf '%s' "$response" | jq -r '.usage.completion_tokens // 0' 2>/dev/null || echo 0)
+          jq -n --arg model "$MODEL" --argjson concurrency "$concurrency" \
+            --argjson request_id "$request_id" --argjson input_tokens "$input_tokens" \
+            --argjson elapsed_s "$elapsed" --argjson prompt_tokens "$prompt_tokens" \
+            --argjson completion_tokens "$completion_tokens" --argjson ok "$ok" \
+            '{model: $model, concurrency: $concurrency, request_id: $request_id, input_tokens: $input_tokens, elapsed_s: $elapsed_s, prompt_tokens: $prompt_tokens, completion_tokens: $completion_tokens, ok: $ok}' \
+            >> "$output_file"
+        }
+
+        echo "=== oMLX concurrent throughput sweep (model: $MODEL) ==="
+        echo "Requests per level: $REQUESTS_PER_LEVEL"
+        for concurrency in $CONCURRENCY_LEVELS; do
+          level_file="$OUTPUT_DIR/level-$concurrency.jsonl"
+          : > "$level_file"
+          echo "-- concurrency $concurrency --"
+          level_start=$(date +%s)
+          request_id=1
+          while [ "$request_id" -le "$REQUESTS_PER_LEVEL" ]; do
+            worker=0
+            while [ "$worker" -lt "$concurrency" ] && [ "$request_id" -le "$REQUESTS_PER_LEVEL" ]; do
+              request_worker "$concurrency" "$request_id" "$level_file" &
+              request_id=$((request_id + 1))
+              worker=$((worker + 1))
+            done
+            wait
+          done
+          level_end=$(date +%s)
+          wall_elapsed=$((level_end - level_start))
+          [ "$wall_elapsed" -lt 1 ] && wall_elapsed=1
+          cat "$level_file" >> "$OUTPUT_DIR/metrics.jsonl"
+          completed=$(jq -s '[.[] | select(.ok == true)] | length' "$level_file")
+          failed=$(jq -s '[.[] | select(.ok != true)] | length' "$level_file")
+          prompt_tokens=$(jq -s '[.[] | select(.ok == true) | .prompt_tokens] | add // 0' "$level_file")
+          completion_tokens=$(jq -s '[.[] | select(.ok == true) | .completion_tokens] | add // 0' "$level_file")
+          total_tokens=$((prompt_tokens + completion_tokens))
+          awk -v c="$concurrency" -v done="$completed" -v total="$REQUESTS_PER_LEVEL" \
+            -v failed="$failed" -v tokens="$total_tokens" -v elapsed="$wall_elapsed" 'BEGIN {
+              printf "  completed %d/%d (failed %d), wall %ss, aggregate throughput %.2f tokens/s\n", done, total, failed, elapsed, tokens / elapsed
+            }'
+        done
+        echo "Results written to $OUTPUT_DIR/metrics.jsonl"
+      '';
+    };
+
+    "benchmark:cache-stress" = {
+      description = "Compare cold and repeated-prefix warm requests against local oMLX";
+      exec = ''
+        set -uo pipefail
+
+        OMLX_URL="''${OMLX_URL:-http://127.0.0.1:8300/v1}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
+        TRIALS="''${TRIALS:-3}"
+        PREFIX_TOKENS="''${PREFIX_TOKENS:-2048}"
+        MAX_OUTPUT="''${MAX_OUTPUT:-256}"
+        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/cache-stress}"
+        mkdir -p "$OUTPUT_DIR"
+        : > "$OUTPUT_DIR/metrics.jsonl"
+
+        run_request() {
+          payload=$1
+          LAST_START=$(date +%s)
+          if LAST_RESPONSE=$(curl -fsS --max-time 300 "$OMLX_URL/chat/completions" \
+            -H "Content-Type: application/json" -d "$payload"); then
+            LAST_OK=true
+          else
+            LAST_RESPONSE='{}'
+            LAST_OK=false
+          fi
+          LAST_END=$(date +%s)
+          LAST_ELAPSED=$((LAST_END - LAST_START))
+          [ "$LAST_ELAPSED" -lt 1 ] && LAST_ELAPSED=1
+        }
+
+        echo "=== oMLX prefix-cache cold/warm comparison (model: $MODEL, trials: $TRIALS) ==="
+        trial=1
+        while [ "$trial" -le "$TRIALS" ]; do
+          prefix="trial-$trial "
+          target_chars=$((PREFIX_TOKENS * 4))
+          while [ "''${#prefix}" -lt "$target_chars" ]; do
+            prefix="''${prefix}The quick brown fox jumps over the lazy dog. "
+          done
+          prefix=$(printf '%s' "$prefix" | head -c "$target_chars")
+          payload=$(jq -n --arg model "$MODEL" --arg prefix "$prefix" --argjson max_tokens "$MAX_OUTPUT" \
+            '{model: $model, messages: [{role: "system", content: $prefix}, {role: "user", content: "Summarize the preceding text briefly."}], stream: false, max_tokens: $max_tokens, temperature: 0}')
+
+          echo "-- trial $trial: cold request --"
+          run_request "$payload"
+          cold_elapsed=$LAST_ELAPSED
+          cold_ok=$LAST_OK
+          cold_prompt=$(printf '%s' "$LAST_RESPONSE" | jq -r '.usage.prompt_tokens // 0' 2>/dev/null || echo 0)
+          cold_completion=$(printf '%s' "$LAST_RESPONSE" | jq -r '.usage.completion_tokens // 0' 2>/dev/null || echo 0)
+          printf '  cold: %ss (ok=%s)\n' "$cold_elapsed" "$cold_ok"
+
+          echo "-- trial $trial: warm request --"
+          run_request "$payload"
+          warm_elapsed=$LAST_ELAPSED
+          warm_ok=$LAST_OK
+          warm_prompt=$(printf '%s' "$LAST_RESPONSE" | jq -r '.usage.prompt_tokens // 0' 2>/dev/null || echo 0)
+          warm_completion=$(printf '%s' "$LAST_RESPONSE" | jq -r '.usage.completion_tokens // 0' 2>/dev/null || echo 0)
+          printf '  warm: %ss (ok=%s)\n' "$warm_elapsed" "$warm_ok"
+
+          jq -n --arg model "$MODEL" --argjson trial "$trial" \
+            --argjson prefix_tokens "$PREFIX_TOKENS" --argjson cold_elapsed_s "$cold_elapsed" \
+            --argjson warm_elapsed_s "$warm_elapsed" --argjson cold_prompt_tokens "$cold_prompt" \
+            --argjson cold_completion_tokens "$cold_completion" --argjson warm_prompt_tokens "$warm_prompt" \
+            --argjson warm_completion_tokens "$warm_completion" --argjson cold_ok "$cold_ok" \
+            --argjson warm_ok "$warm_ok" \
+            '{model: $model, trial: $trial, prefix_tokens_target: $prefix_tokens, cold_elapsed_s: $cold_elapsed_s, warm_elapsed_s: $warm_elapsed_s, cold_prompt_tokens: $cold_prompt_tokens, cold_completion_tokens: $cold_completion_tokens, warm_prompt_tokens: $warm_prompt_tokens, warm_completion_tokens: $warm_completion_tokens, cold_ok: $cold_ok, warm_ok: $warm_ok}' \
+            >> "$OUTPUT_DIR/metrics.jsonl"
+          trial=$((trial + 1))
+        done
+
+        jq -s 'if length == 0 then {} else {trials: length, average_cold_seconds: ([.[].cold_elapsed_s] | add / length), average_warm_seconds: ([.[].warm_elapsed_s] | add / length)} end' \
+          "$OUTPUT_DIR/metrics.jsonl" | tee "$OUTPUT_DIR/summary.json"
+        echo "Results written to $OUTPUT_DIR"
+      '';
+    };
+
+    "benchmark:gateway-overhead" = {
+      description = "Compare direct oMLX and Bifrost throughput at concurrency 1, 2, and 4";
+      exec = ''
+        set -uo pipefail
+
+        OMLX_URL="''${OMLX_URL:-http://127.0.0.1:8300/v1}"
+        BIFROST_URL="''${BIFROST_URL:-http://megamanx:8081/v1}"
+        BIFROST_API_KEY="''${BIFROST_API_KEY:-}"
+        MODEL="''${MODEL:-qwen4-35b-a3b}"
+        CONCURRENCY_LEVELS="''${CONCURRENCY_LEVELS:-1 2 4}"
+        REQUESTS_PER_LEVEL="''${REQUESTS_PER_LEVEL:-20}"
+        MAX_OUTPUT="''${MAX_OUTPUT:-512}"
+        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/gateway-overhead}"
+        mkdir -p "$OUTPUT_DIR"
+        : > "$OUTPUT_DIR/metrics.jsonl"
+
+        request_worker() {
+          endpoint=$1
+          route_model=$2
+          concurrency=$3
+          request_id=$4
+          output_file=$5
+          case $((request_id % 3)) in
+            0) input_tokens=512 ;;
+            1) input_tokens=2048 ;;
+            2) input_tokens=4096 ;;
+          esac
+          target_chars=$((input_tokens * 4))
+          prompt=""
+          while [ "''${#prompt}" -lt "$target_chars" ]; do
+            prompt="''${prompt}The quick brown fox jumps over the lazy dog. "
+          done
+          prompt=$(printf '%s' "$prompt" | head -c "$target_chars")
+          payload=$(jq -n --arg model "$route_model" --arg prompt "$prompt" --argjson max_tokens "$MAX_OUTPUT" \
+            '{model: $model, messages: [{role: "user", content: $prompt}], stream: false, max_tokens: $max_tokens, temperature: 0}')
+          start_ts=$(date +%s)
+          if [ "$label" = "bifrost" ] && [ -n "$BIFROST_API_KEY" ]; then
+            request_result=$(curl -fsS --max-time 300 "$endpoint/chat/completions" \
+              -H "Content-Type: application/json" -H "x-api-key: $BIFROST_API_KEY" -d "$payload")
+            request_status=$?
+          else
+            request_result=$(curl -fsS --max-time 300 "$endpoint/chat/completions" \
+              -H "Content-Type: application/json" -d "$payload")
+            request_status=$?
+          fi
+          if [ "$request_status" -eq 0 ]; then
+            response=$request_result
+            ok=true
+          else
+            response='{}'
+            ok=false
+          fi
+          end_ts=$(date +%s)
+          elapsed=$((end_ts - start_ts))
+          [ "$elapsed" -lt 1 ] && elapsed=1
+          prompt_tokens=$(printf '%s' "$response" | jq -r '.usage.prompt_tokens // 0' 2>/dev/null || echo 0)
+          completion_tokens=$(printf '%s' "$response" | jq -r '.usage.completion_tokens // 0' 2>/dev/null || echo 0)
+          jq -n --arg model "$MODEL" --argjson concurrency "$concurrency" \
+            --argjson request_id "$request_id" --argjson input_tokens "$input_tokens" \
+            --argjson elapsed_s "$elapsed" --argjson prompt_tokens "$prompt_tokens" \
+            --argjson completion_tokens "$completion_tokens" --argjson ok "$ok" \
+            '{model: $model, concurrency: $concurrency, request_id: $request_id, input_tokens: $input_tokens, elapsed_s: $elapsed_s, prompt_tokens: $prompt_tokens, completion_tokens: $completion_tokens, ok: $ok}' \
+            >> "$output_file"
+        }
+
+        run_endpoint_level() {
+          endpoint=$1
+          route_model=$2
+          label=$3
+          concurrency=$4
+          level_file="$OUTPUT_DIR/$label-$concurrency.jsonl"
+          : > "$level_file"
+          request_id=1
+          level_start=$(date +%s)
+          while [ "$request_id" -le "$REQUESTS_PER_LEVEL" ]; do
+            worker=0
+            while [ "$worker" -lt "$concurrency" ] && [ "$request_id" -le "$REQUESTS_PER_LEVEL" ]; do
+              request_worker "$endpoint" "$route_model" "$concurrency" "$request_id" "$level_file" &
+              request_id=$((request_id + 1))
+              worker=$((worker + 1))
+            done
+            wait
+          done
+          level_end=$(date +%s)
+          wall_elapsed=$((level_end - level_start))
+          [ "$wall_elapsed" -lt 1 ] && wall_elapsed=1
+          cat "$level_file" >> "$OUTPUT_DIR/metrics.jsonl"
+          completed=$(jq -s '[.[] | select(.ok == true)] | length' "$level_file")
+          failed=$(jq -s '[.[] | select(.ok != true)] | length' "$level_file")
+          prompt_tokens=$(jq -s '[.[] | select(.ok == true) | .prompt_tokens] | add // 0' "$level_file")
+          completion_tokens=$(jq -s '[.[] | select(.ok == true) | .completion_tokens] | add // 0' "$level_file")
+          total_tokens=$((prompt_tokens + completion_tokens))
+          throughput=$(awk -v tokens="$total_tokens" -v elapsed="$wall_elapsed" 'BEGIN { printf "%.2f", tokens / elapsed }')
+          printf '  %-8s concurrency=%s requests=%s/%s failed=%s wall=%ss throughput=%s tokens/s\n' \
+            "$label" "$concurrency" "$completed" "$REQUESTS_PER_LEVEL" "$failed" "$wall_elapsed" "$throughput"
+          jq -n --arg model "$MODEL" --arg endpoint "$label" --argjson concurrency "$concurrency" \
+            --argjson wall_elapsed_s "$wall_elapsed" --argjson completed "$completed" \
+            --argjson failed "$failed" --argjson prompt_tokens "$prompt_tokens" \
+            --argjson completion_tokens "$completion_tokens" --argjson throughput_tokens_per_second "$throughput" \
+            '{model: $model, endpoint: $endpoint, concurrency: $concurrency, wall_elapsed_s: $wall_elapsed_s, completed: $completed, failed: $failed, prompt_tokens: $prompt_tokens, completion_tokens: $completion_tokens, throughput_tokens_per_second: $throughput_tokens_per_second}' \
+            >> "$OUTPUT_DIR/summary.jsonl"
+        }
+
+        : > "$OUTPUT_DIR/summary.jsonl"
+        echo "=== Direct oMLX vs Bifrost throughput comparison ==="
+        echo "oMLX: $OMLX_URL"
+        echo "Bifrost: $BIFROST_URL"
+        for concurrency in $CONCURRENCY_LEVELS; do
+          echo "-- concurrency $concurrency --"
+          run_endpoint_level "$OMLX_URL" "$MODEL" "omlx" "$concurrency"
+          run_endpoint_level "$BIFROST_URL" "omlx/$MODEL" "bifrost" "$concurrency"
+        done
+        echo "Results written to $OUTPUT_DIR"
+      '';
     };
 
     "smoke:llm-stack" = {
@@ -1183,315 +1510,6 @@ in {
         echo ""
 
         echo "=== LLM stack smoke test passed ==="
-      '';
-    };
-
-    "benchmark:lm-eval-gsm8k" = {
-      description = "Run lm-eval GSM8K (math reasoning) against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        BASE_URL="''${BASE_URL:-http://localhost:8300/v1/chat/completions}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        TOKENIZER="''${TOKENIZER:-}"
-        case "$MODEL" in
-           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
-          gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
-          gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
-          *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
-        esac
-        LIMIT="''${LIMIT:-50}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/lm-eval-gsm8k}"
-
-        echo "=== lm-eval GSM8K against $BASE_URL (model: $MODEL, tokenizer: $TOKENIZER) ==="
-        mkdir -p "$OUTPUT_DIR"
-
-        lm-eval run \
-          --model local-chat-completions \
-          --model_args model="$MODEL",tokenizer="$TOKENIZER",base_url="$BASE_URL",num_concurrent=1,max_retries=3 \
-          --tasks gsm8k \
-          --limit "$LIMIT" \
-          --batch_size 1 \
-          --apply_chat_template \
-          --output_path "$OUTPUT_DIR" \
-          --log_samples
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
-      '';
-    };
-
-    "benchmark:lm-eval-mini" = {
-      description = "Quick lm-eval smoke benchmark (small subsets) against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        TOKENIZER="''${TOKENIZER:-}"
-        case "$MODEL" in
-           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
-          gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
-          gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
-          *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
-        esac
-        LIMIT="''${LIMIT:-10}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/lm-eval-mini}"
-
-        echo "=== lm-eval mini benchmark against $BASE_URL (model: $MODEL, tokenizer: $TOKENIZER) ==="
-        mkdir -p "$OUTPUT_DIR"
-
-        lm-eval run \
-          --model local-chat-completions \
-          --model_args model="$MODEL",tokenizer="$TOKENIZER",base_url="$BASE_URL",num_concurrent=1,max_retries=3 \
-          --tasks mmlu,arc_easy,hellaswag \
-          --limit "$LIMIT" \
-          --batch_size 1 \
-          --apply_chat_template \
-          --output_path "$OUTPUT_DIR" \
-          --log_samples
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
-      '';
-    };
-
-    "benchmark:lm-eval-leaderboard" = {
-      description = "Run the HuggingFace Open LLM Leaderboard v2 task group against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        TOKENIZER="''${TOKENIZER:-}"
-        case "$MODEL" in
-           qwen4-35b-a3b) TOKENIZER="''${TOKENIZER:-mlx-community/Qwen4-35B-A3B-4bit}" ;;
-          gemma4-e4b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-e4b-it-4bit}" ;;
-          gemma4-31b) TOKENIZER="''${TOKENIZER:-mlx-community/gemma-4-31b-it-4bit}" ;;
-          *) TOKENIZER="''${TOKENIZER:-$MODEL}" ;;
-        esac
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/lm-eval-leaderboard}"
-
-        echo "=== lm-eval Open LLM Leaderboard v2 against $BASE_URL (model: $MODEL, tokenizer: $TOKENIZER) ==="
-        echo "This is a long-running benchmark. Set LIMIT=N for a quick subset."
-        echo ""
-        mkdir -p "$OUTPUT_DIR"
-
-        lm-eval run \
-          --model local-chat-completions \
-          --model_args model="$MODEL",tokenizer="$TOKENIZER",base_url="$BASE_URL",num_concurrent=1,max_retries=3 \
-          --tasks leaderboard \
-          --batch_size 1 \
-          --apply_chat_template \
-          --output_path "$OUTPUT_DIR" \
-          --log_samples
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
-      '';
-    };
-
-    "benchmark:lighteval-gsm8k" = {
-      description = "Run lighteval GSM8K against a local OpenAI-compatible endpoint";
-      exec = ''
-        set -euo pipefail
-
-        API_BASE="''${API_BASE:-http://localhost:8300/v1}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/lighteval-gsm8k}"
-        MAX_SAMPLES="''${MAX_SAMPLES:-50}"
-
-        echo "=== lighteval GSM8K against $API_BASE (model: $MODEL) ==="
-        mkdir -p "$OUTPUT_DIR"
-
-        lighteval endpoint litellm \
-          "provider=openai,model_name=$MODEL,api_base=$API_BASE" \
-          "gsm8k|0|0|$MAX_SAMPLES" \
-          --output-dir "$OUTPUT_DIR"
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
-      '';
-    };
-
-    "benchmark:bfcl-smoke" = {
-      description = "Quick BFCL (function-calling) smoke benchmark against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        # BFCL selects its prompt-formatting handler and tokenizer from its
-        # own model registry (keyed by HF repo id), not from whatever alias
-         # oMLX happens to serve its loaded model under. MODEL below only
-        # needs to be a BFCL-registered Qwen3 model so formatting/tokenizing
-        # works — it does not need to exactly match the model actually
-         # loaded in oMLX for a quick smoke test.
-        MODEL="''${MODEL:-Qwen/Qwen3-8B}"
-        REMOTE_OPENAI_BASE_URL="''${REMOTE_OPENAI_BASE_URL:-http://localhost:8300/v1}"
-        TEST_CATEGORY="''${TEST_CATEGORY:-simple_python}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/bfcl-smoke}"
-
-        echo "=== BFCL $TEST_CATEGORY smoke test against $REMOTE_OPENAI_BASE_URL (model: $MODEL) ==="
-        echo "Note: simple_java / simple_javascript and Mistral/Qwen-agent/Writer-backed"
-        echo "models are unsupported in this packaged build (see packages/benchmarks/bfcl)."
-        mkdir -p "$OUTPUT_DIR"
-
-        export BFCL_PROJECT_ROOT="$(realpath "$OUTPUT_DIR")"
-        export REMOTE_OPENAI_BASE_URL
-        export REMOTE_OPENAI_API_KEY="''${REMOTE_OPENAI_API_KEY:-sk-local}"
-
-        bfcl generate \
-          --model "$MODEL" \
-          --test-category "$TEST_CATEGORY" \
-          --skip-server-setup \
-          --num-threads 1
-
-        echo ""
-        echo "Results written under $BFCL_PROJECT_ROOT/result"
-      '';
-    };
-
-    "benchmark:bigcodebench" = {
-      description = "Run a quick BigCodeBench code-generation smoke test against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        BASE_URL="''${BASE_URL:-http://localhost:8300/v1}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        SPLIT="''${SPLIT:-instruct}"
-        SUBSET="''${SUBSET:-hard}"
-        ID_RANGE="''${ID_RANGE:-0-3}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/bigcodebench}"
-
-        echo "=== BigCodeBench generation against $BASE_URL (model: $MODEL) ==="
-        echo "Split: $SPLIT, subset: $SUBSET, id_range: $ID_RANGE"
-        echo "Note: this only runs the generation step (bigcodebench.generate)."
-        echo "The full evaluate step executes model-generated code and is left"
-        echo "to be run manually (bigcodebench.evaluate --execution local) if desired."
-        mkdir -p "$OUTPUT_DIR"
-
-        bigcodebench.generate \
-          --model "$MODEL" \
-          --split "$SPLIT" \
-          --subset "$SUBSET" \
-          --backend openai \
-          --base_url "$BASE_URL" \
-          --root "$OUTPUT_DIR" \
-          --greedy \
-          --id_range "$ID_RANGE"
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
-      '';
-    };
-
-    "benchmark:openai-evals" = {
-      description = "Run a quick OpenAI Evals (oaieval) smoke test against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        export OPENAI_BASE_URL="''${OPENAI_BASE_URL:-http://localhost:8300/v1}"
-        export OPENAI_API_KEY="''${OPENAI_API_KEY:-sk-local}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        EVAL="''${EVAL:-test-match}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/openai-evals}"
-
-        echo "=== OpenAI Evals ($EVAL) against $OPENAI_BASE_URL (model: $MODEL) ==="
-        mkdir -p "$OUTPUT_DIR"
-        oaieval "$MODEL" "$EVAL" --record_path "$OUTPUT_DIR/$EVAL.jsonl"
-
-        echo "Results written to $OUTPUT_DIR/$EVAL.jsonl"
-      '';
-    };
-
-    "benchmark:evalscope-arc" = {
-      description = "Quick EvalScope ARC smoke benchmark against local oMLX";
-      exec = ''
-        set -euo pipefail
-        API_URL="''${API_URL:-http://localhost:8300/v1/chat/completions}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        LIMIT="''${LIMIT:-10}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/evalscope-arc}"
-        mkdir -p "$OUTPUT_DIR"
-        # modelscope tries to write ast_index_file.py inside its nix store path;
-        # redirect caches to a writable location.
-        export MODELSCOPE_CACHE_HOME="$OUTPUT_DIR/.modelscope-cache"
-        export MODELSCOPE_HOME="$OUTPUT_DIR/.modelscope-home"
-        export HF_HOME="$OUTPUT_DIR/.hf-home"
-        evalscope eval --model "$MODEL" --api-url "$API_URL" --api-key EMPTY \
-          --eval-type openai_api --datasets arc --limit "$LIMIT" \
-          --work-dir "$OUTPUT_DIR" --no-timestamp
-      '';
-    };
-    # HumanEval ships its own harness (evaluate_functional_correctness);
-    # MBPP has no upstream harness so it is scored with the packaged
-    # mbpp-eval scorer. Both are driven directly against the local
-    # oMLX completions endpoint via curl+jq since neither benchmark
-    # needs a heavyweight framework for a quick smoke run.
-    "benchmark:humaneval-mbpp" = {
-      description = "Quick HumanEval + MBPP code-generation smoke benchmark against local oMLX";
-      exec = ''
-        set -euo pipefail
-
-        BASE_URL="''${BASE_URL:-http://localhost:8300/v1/completions}"
-        MODEL="''${MODEL:-qwen4-35b-a3b}"
-        LIMIT="''${LIMIT:-5}"
-        MAX_TOKENS="''${MAX_TOKENS:-256}"
-        OUTPUT_DIR="''${OUTPUT_DIR:-./benchmark-results/humaneval-mbpp}"
-
-        echo "=== HumanEval + MBPP smoke benchmark against $BASE_URL (model: $MODEL, limit: $LIMIT each) ==="
-        mkdir -p "$OUTPUT_DIR"
-
-        PKG_ROOT="$(dirname "$(dirname "$(command -v evaluate_functional_correctness)")")"
-
-        gzip -dc "$PKG_ROOT/share/humaneval/HumanEval.jsonl.gz" > "$OUTPUT_DIR/HumanEval.full.jsonl"
-        head -n "$LIMIT" "$OUTPUT_DIR/HumanEval.full.jsonl" > "$OUTPUT_DIR/HumanEval.jsonl"
-
-        echo ""
-        echo "-- HumanEval: generating $LIMIT completions --"
-        : > "$OUTPUT_DIR/humaneval-samples.jsonl"
-        while IFS= read -r problem; do
-          task_id=$(jq -r '.task_id' <<< "$problem")
-          prompt=$(jq -r '.prompt' <<< "$problem")
-          payload=$(jq -n --arg model "$MODEL" --arg prompt "$prompt" --argjson max_tokens "$MAX_TOKENS" \
-            '{model: $model, prompt: $prompt, max_tokens: $max_tokens, temperature: 0, stop: ["\ndef ", "\nclass ", "\nif __name__", "\nprint("]}')
-          completion=$(curl -sf --max-time 120 "$BASE_URL" \
-            -H "Content-Type: application/json" \
-            -d "$payload" | jq -r '.choices[0].text // ""')
-          jq -n --arg task_id "$task_id" --arg completion "$completion" \
-            '{task_id: $task_id, completion: $completion}' >> "$OUTPUT_DIR/humaneval-samples.jsonl"
-          echo "  generated: $task_id"
-        done < "$OUTPUT_DIR/HumanEval.jsonl"
-
-        echo ""
-        echo "-- HumanEval: scoring (pass@1) --"
-        evaluate_functional_correctness "$OUTPUT_DIR/humaneval-samples.jsonl" \
-          --problem_file "$OUTPUT_DIR/HumanEval.jsonl" \
-          --k 1
-
-        echo ""
-        echo "-- MBPP: generating $LIMIT completions --"
-        head -n "$LIMIT" "$PKG_ROOT/share/mbpp/mbpp.jsonl" > "$OUTPUT_DIR/mbpp.jsonl"
-        : > "$OUTPUT_DIR/mbpp-samples.jsonl"
-        while IFS= read -r problem; do
-          task_id=$(jq -r '.task_id' <<< "$problem")
-          text=$(jq -r '.text' <<< "$problem")
-          prompt=$(printf '"""\n%s\n"""\n' "$text")
-          payload=$(jq -n --arg model "$MODEL" --arg prompt "$prompt" --argjson max_tokens "$MAX_TOKENS" \
-            '{model: $model, prompt: $prompt, max_tokens: $max_tokens, temperature: 0, stop: ["\n\"\"\"", "\nclass ", "\nprint("]}')
-          completion=$(curl -sf --max-time 120 "$BASE_URL" \
-            -H "Content-Type: application/json" \
-            -d "$payload" | jq -r '.choices[0].text // ""')
-          jq -n --argjson task_id "$task_id" --arg completion "$completion" \
-            '{task_id: $task_id, completion: $completion}' >> "$OUTPUT_DIR/mbpp-samples.jsonl"
-          echo "  generated: task $task_id"
-        done < "$OUTPUT_DIR/mbpp.jsonl"
-
-        echo ""
-        echo "-- MBPP: scoring (pass@1) --"
-        mbpp-eval --samples "$OUTPUT_DIR/mbpp-samples.jsonl" --dataset "$PKG_ROOT/share/mbpp/mbpp.jsonl"
-
-        echo ""
-        echo "Results written to $OUTPUT_DIR"
       '';
     };
   };
