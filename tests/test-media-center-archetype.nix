@@ -92,8 +92,8 @@
       drlightHomeUser = homeManagerUsers.monkey or {};
       drlightHomePrograms = drlightHomeUser.programs or {};
       drlightOpenCodeSettings = (drlightHomePrograms.opencode or {}).settings or {};
-      drlightOpenCodeProvider = lib.attrByPath ["provider" "local-bifrost"] {} drlightOpenCodeSettings;
-      drlightOpenCodeProviderOptions = drlightOpenCodeProvider.options or {};
+      drlightOpenCodeProvider = lib.attrByPath ["providers" "local-bifrost"] {} drlightOpenCodeSettings;
+      drlightOpenCodeProviderSettings = drlightOpenCodeProvider.settings or {};
       configuredBifrostProvider = (drlight.myConfig.opencode.providers or {}).local-bifrost or {};
       dnsmasqSettings = drlight.services.dnsmasq.settings or {};
       caddyDnsRecords =
@@ -732,8 +732,8 @@
         ${checkEqual "OpenChamber runs as the configured user" "monkey" (openchamberService.user or null)}
         ${checkEqual "OpenChamber listener stays on loopback" "127.0.0.1" (openchamberService.host or null)}
          ${checkEqual "OpenChamber uses a non-Grafana port" 3001 (openchamberService.port or null)}
-         ${checkEqual "OpenChamber uses a private OpenCode config directory" "/var/lib/openchamber" (openchamberSystemdEnvironment.OPENCODE_CONFIG_DIR or null)}
-         ${checkEqual "OpenChamber uses its private provider config across projects" "/var/lib/openchamber/opencode.json" (openchamberSystemdEnvironment.OPENCODE_CONFIG or null)}
+         ${checkEqual "OpenChamber loads the Nix-managed user config directory" "/home/monkey/.config/opencode" (openchamberSystemdEnvironment.OPENCODE_CONFIG_DIR or null)}
+         ${checkEqual "OpenChamber layers its private config across projects" "/var/lib/openchamber/opencode.json" (openchamberSystemdEnvironment.OPENCODE_CONFIG or null)}
          ${checkEqual "OpenChamber owns its private state directory" "openchamber" (openchamberSystemdServiceConfig.StateDirectory or null)}
         ${checkEqual "OpenChamber state directory is private" "0700" (openchamberSystemdServiceConfig.StateDirectoryMode or null)}
         ${checkEqual "OpenChamber gets its UI password through systemd credentials" "ui-password:/run/secrets/openchamber-ui-password" (openchamberSystemdServiceConfig.LoadCredential or null)}
@@ -749,9 +749,11 @@
         ${checkTrue "OpenChamber gets a tailnet DNS record" (builtins.elem "openchamber.home.buildingbananas.com,tailscale0/4" caddyDnsRecords)}
         ${checkTrue "Drlight enables the OpenCode role" drlight.myConfig.roles.opencode.enable}
         ${checkEqual "Drlight OpenCode uses MegamanX over LAN" "megamanx" drlight.myConfig.llmClient.serverHost}
-        ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible route" "http://megamanx:8081/v1" (drlightOpenCodeProviderOptions.baseURL or null)}
+        ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible route" "http://megamanx:8081/v1" (drlightOpenCodeProviderSettings.baseURL or null)}
+        ${checkEqual "Drlight OpenCode uses the V2 OpenAI-compatible adapter" "@opencode/ai/providers/openai-compatible" (drlightOpenCodeProvider.package or null)}
+        ${checkEqual "Drlight OpenCode discovery cache expires after 15 minutes" 900 (drlightOpenCodeProviderSettings.modelsDiscovery.cache.ttlSeconds or null)}
         ${checkEqual "Drlight OpenCode uses the Opnix-managed Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
-        ${checkTrue "Drlight OpenCode reads its Bifrost key from an Opnix file" (lib.hasInfix "{file:~/.config/opencode/secrets/local-bifrost-apikey}" (drlightOpenCodeProviderOptions.apiKey or ""))}
+        ${checkTrue "Drlight OpenCode reads its Bifrost key from an Opnix file" (lib.hasInfix "{file:~/.config/opencode/secrets/local-bifrost-apikey}" (drlightOpenCodeProviderSettings.apiKey or ""))}
 
         if [ "$failures" -ne 0 ]; then exit 1; fi
         echo "All drlight media presentation tests passed"

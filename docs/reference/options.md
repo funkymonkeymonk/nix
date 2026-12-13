@@ -418,6 +418,7 @@ or changing a `myConfig.*` option.
 | `providers.<name>.baseURL` | string | `""` | Base URL for the provider API. Can be empty when baseURLOpnixItem is set. |
 | `providers.<name>.baseURLOpnixItem` | string | `""` | 1Password item reference (e.g., 'op://vault/item/field') to retrieve the base URL. When set, baseURL can be left empty. |
 | `providers.<name>.dynamicModels` | boolean | `false` | Fetch available models from the provider's /v1/models endpoint at runtime (useful for LiteLLM proxies) |
+| `providers.<name>.modelDiscoveryCacheTtlSeconds` | null or (unsigned integer, meaning >=0) | `null` | Optional model discovery cache lifetime in seconds |
 | `providers.<name>.models` | attribute set of (submodule) | `{ }` | Available models for this provider |
 | `providers.<name>.models.<name>.name` | string | *required* | Display name of the model |
 | `providers.<name>.name` | string | *required* | Display name of the provider |
