@@ -167,8 +167,8 @@
           && megamanx.myConfig.llmClient.serverPort == "8081"
           && megamanx.myConfig.omlx.enable
           && megamanx.myConfig.omlx.server.host == "127.0.0.1"
-          && megamanx.myConfig.omlx.maxConcurrentRequests == 2
-          && megamanx.myConfig.omlx.hotCacheMaxSize == "8GB"
+          && megamanx.myConfig.omlx.maxConcurrentRequests == 4
+          && megamanx.myConfig.omlx.hotCacheMaxSize == "20GB"
           && megamanx.launchd.daemons ? omlx
           && !(megamanx.launchd.user.agents ? omlx)
           && !(megamanx.services.tailscale.enable or false)
@@ -189,7 +189,7 @@
           && !(builtins.elem "mlx-community--Qwen3-Embedding-4B-4bit-DWQ" megamanx.myConfig.bifrost.upstreams.omlx.models)
           && builtins.elem "omlx" megamanx.myConfig.bifrost.auth.additionalVirtualKeys.zero.providers
           && builtins.elem "opencode-go" megamanx.myConfig.bifrost.auth.additionalVirtualKeys.zero.providers
-          && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen4-35b-a3b".contextLength == 64000
+          && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen4-35b-a3b".contextLength == 128000
           && megamanx.myConfig.bifrost.modelMetadata."omlx/qwen4-35b-a3b".maxOutputTokens == 30720
           && (megamanx.myConfig.tailscale.serve or {}) == {}
           && !(builtins.hasAttr "tailscale-serve-bifrost" megamanx.launchd.daemons)

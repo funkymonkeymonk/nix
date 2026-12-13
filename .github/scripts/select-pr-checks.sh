@@ -166,7 +166,7 @@ select_for_path() {
       add overlay- core-packages foundation-packages config-validation
       ;;
     tests/test-packages.nix)
-      add core-packages foundation-packages ste-linter-package config-validation foundation-options onepassword- zsh-enable-single-location bfcl-package-metadata
+      add core-packages foundation-packages ste-linter-package config-validation foundation-options onepassword- zsh-enable-single-location
       ;;
     tests/test-llm-client.nix)
       add llm-client-

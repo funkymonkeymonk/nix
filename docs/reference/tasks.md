@@ -80,13 +80,10 @@ Run the aggregate when you want everything in a category. Run the leaf when you 
 
 | Task | Description |
 |------|-------------|
-| `benchmark:all` | Run all benchmark suites |
-| `benchmark:lm-eval-gsm8k` | lm-eval GSM8K against local oMLX |
-| `benchmark:lm-eval-mini` | Quick lm-eval smoke benchmark |
-| `benchmark:lm-eval-leaderboard` | HuggingFace Open LLM Leaderboard v2 |
-| `benchmark:lighteval-gsm8k` | lighteval GSM8K |
-| `benchmark:bfcl-smoke` | BFCL function-calling smoke test against local oMLX |
-| `profile:llm` | Profile LLM inference performance |
+| `benchmark:throughput` | Sweep prompt sizes at concurrency 1 and report token throughput |
+| `benchmark:concurrency` | Stress local oMLX with concurrent request waves |
+| `benchmark:cache-stress` | Compare cold and repeated-prefix warm requests |
+| `benchmark:gateway-overhead` | Compare direct oMLX and Bifrost throughput at matched concurrency |
 | `smoke:llm-stack` | Smoke test oMLX + Bifrost |
 
 ### Maintenance

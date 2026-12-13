@@ -16,27 +16,6 @@
   # WHY: supplies the pinned Apple-Silicon Lume VM binary used by local VM workflows.
   # REMOVE WHEN: nixpkgs provides a compatible Apple-Silicon Lume package.
   lume = final.callPackage ../packages/lume {};
-  # WHY: provides the pinned lm-evaluation-harness CLI used by benchmark tasks.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  lm-eval = final.callPackage ../packages/benchmarks/lm-eval {};
-  # WHY: provides the pinned Hugging Face LightEval CLI used by benchmark tasks.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  lighteval = final.callPackage ../packages/benchmarks/lighteval {};
-  # WHY: packages the Berkeley Function-Calling benchmark CLI and its data interface.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  bfcl-eval = final.callPackage ../packages/benchmarks/bfcl {};
-  # WHY: packages BigCodeBench and its required Python entry points for benchmark runs.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  bigcodebench = final.callPackage ../packages/benchmarks/bigcodebench {};
-  # WHY: provides the pinned ModelScope EvalScope CLI for benchmark tasks.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  evalscope = final.callPackage ../packages/benchmarks/evalscope {};
-  # WHY: provides the pinned OpenAI Evals CLI used by local evaluation tasks.
-  # REMOVE WHEN: nixpkgs provides a compatible package or this benchmark is retired.
-  openai-evals = final.callPackage ../packages/benchmarks/openai-evals {};
-  # WHY: packages HumanEval and MBPP harnesses/datasets for local benchmark runs.
-  # REMOVE WHEN: nixpkgs provides compatible harnesses and datasets or benchmarks are retired.
-  humaneval-mbpp = final.callPackage ../packages/benchmarks/humaneval-mbpp {};
   # WHY: pins the MLX Audio package used by Apple-Silicon inference tools.
   # REMOVE WHEN: nixpkgs provides a compatible MLX Audio package and runtime.
   mlx-audio = final.callPackage ../packages/mlx-audio {};
