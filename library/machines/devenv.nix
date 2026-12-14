@@ -73,6 +73,7 @@
       })
       (nixpkgsConfig {inherit inputs;})
       inputs.determinate.darwinModules.default
+      ../../modules/common/cachix-determinate.nix
       inputs.opnix.darwinModules.default
       ../../modules/common/opnix-darwin-home-secrets.nix
       ./remote-builders.nix

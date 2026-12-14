@@ -1,10 +1,8 @@
 # Cachix binary cache configuration
 # Configures nix to pull from the funkymonkeymonk Cachix cache
 #
-# For Darwin with Determinate Nix (nix.enable = false), this uses nix.settings
-# which still works for extra-* options even when nix-darwin doesn't manage nix.conf
-#
-# For NixOS, this merges with existing nix.settings
+# Determinate Nix's managed configuration is handled by cachix-determinate.nix,
+# which is imported only for Darwin configurations.
 {
   config,
   lib,
