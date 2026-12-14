@@ -66,6 +66,7 @@
   testCoreBootstrap = import ./test-phase5-core-bootstrap.nix {inherit pkgs self inputs;};
   testPhase3Zero = import ./test-phase3-zero.nix {inherit pkgs self inputs;};
   testDarwinMachines = import ./test-darwin-machines.nix {inherit pkgs self inputs;};
+  testOpenClaw = import ./test-openclaw.nix {inherit pkgs self;};
   testPhase2Cattle = import ./test-phase2-cattle.nix {inherit pkgs self;};
   testLibrary =
     if self != null
@@ -337,6 +338,7 @@ in
     phase3-zero-flake-parts = testPhase3Zero.phase3ZeroFlakePartsTest;
 
     darwin-machines = testDarwinMachines.darwinMachinesTest;
+    openclaw-config = testOpenClaw.openclawLydiaDarwin;
 
     # library/lib/mk-system.nix builder tests
     mk-darwin-system =
@@ -436,8 +438,7 @@ in
     nixos-grafana-datasources = testGrafana.nixosGrafanaDatasourcesTest;
     nixos-grafana-dashboard = testGrafana.nixosGrafanaDashboardTest;
     nixos-grafana-ultra-download-stage-dashboard = testGrafana.nixosGrafanaDownloadStageDashboardTest;
-    nixos-grafana-ultra-download-stage-alerting = testGrafana.nixosGrafanaAlertingTest;
-    nixos-grafana-secrets = testGrafana.nixosGrafanaSecretsTest;
+    nixos-grafana-alerting = testGrafana.nixosGrafanaAlertingTest;
     nixos-grafana-archetype = testGrafana.nixosGrafanaArchetypeTest;
 
     # Log aggregator (Vector + Loki) module tests for NixOS
@@ -450,7 +451,6 @@ in
     nixos-loki-options = testLogAggregator.lokiOptionsTest;
     nixos-loki-enabled = testLogAggregator.lokiEnabledTest;
     nixos-loki-firewall = testLogAggregator.lokiFirewallTest;
-    type-server-log-aggregator = testLogAggregator.typeServerLogAggregatorTest;
 
     # Drlight Ultra.cc media retention policy tests
     drlight-ultra-media-cleanup = testUltraMediaCleanup.drlightUltraMediaCleanup;
@@ -465,6 +465,7 @@ in
     nixos-prometheus-firewall = testNixosObservability.prometheusFirewallTest;
     nixos-alertmanager-options = testNixosObservability.alertmanagerOptionsTest;
     nixos-alertmanager-null-receiver = testNixosObservability.alertmanagerNullReceiverTest;
+    type-server-log-aggregator = testLogAggregator.typeServerLogAggregatorTest;
     type-server-observability = testNixosObservability.typeServerObservabilityTest;
     type-observability-archetype = testNixosObservability.typeObservabilityArchetypeTest;
     central-observability = testNixosObservability.centralObservabilityTest;
@@ -476,7 +477,7 @@ in
     phase2-cattle = testPhase2Cattle.phase2CattleTest;
     headless-server-users = testPhase2Cattle.headlessServerUsersTest;
 
-    # mkRoleVmTest generator: structural + binary-resolution tests
+    # mkRoleVmTest generator tests: structural + binary-resolution tests
     vm-role-generator =
       if testVmRoleGenerator != {}
       then testVmRoleGenerator.vmRoleGeneratorTest

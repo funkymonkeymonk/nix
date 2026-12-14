@@ -39,6 +39,10 @@ in
         (final: _prev: {
           zellij-pane-tracker = inputs.zellij-pane-tracker.packages.${final.stdenv.hostPlatform.system}.default;
         })
+        # OpenClaw gateway package set (openclaw, openclawPackages, qmd, pnpm,
+        # nodejs) from the nix-openclaw flake's overlay. Required by the
+        # programs.openclaw module, which reads pkgs.openclawPackages.
+        inputs.nix-openclaw.overlays.default
         (import ../../overlays {inherit inputs;})
       ];
     };

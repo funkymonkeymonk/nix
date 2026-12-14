@@ -28,6 +28,8 @@
     opnix.url = "github:brizzbuzz/opnix";
     opnix.inputs.nixpkgs.follows = "nixpkgs";
 
+    nix-openclaw.url = "github:openclaw/nix-openclaw/v2026.12.3";
+
     # devenv intentionally retains Cachix's tested rolling nixpkgs input.
     # It appears as `nixpkgs_2` in flake.lock because it is distinct from the
     # system's nixpkgs input; do not merge the two without checking devenv's

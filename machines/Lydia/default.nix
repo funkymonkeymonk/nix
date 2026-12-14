@@ -43,4 +43,53 @@
       StandardErrorPath = "/var/log/nix-auto-upgrade.log";
     };
   };
+
+  # OpenClaw gateway configuration for the user environment
+  home-manager.users.monkey = {
+    programs.openclaw = {
+      enable = true;
+      installApp = false;
+      launchd.enable = true;
+      launchd.label = "com.steipete.openclaw.gateway";
+
+      # Token authentication via environment file path
+      environment.OPENCLAW_GATEWAY_TOKEN = "/var/run/openclaw-gateway-token";
+
+      # Gateway configuration
+      config = {
+        gateway = {
+          # Bind to loopback only; Tailscale Serve exposes it to the tailnet
+          bind = "loopback";
+
+          # Use Tailscale Serve (not Funnel) for tailnet-only access
+          tailscale = {
+            mode = "serve";
+          };
+
+          # Token authentication via env var pointing to the secret file
+          auth = {
+            mode = "token";
+            token = {
+              source = "env";
+              provider = "default";
+              id = "OPENCLAW_GATEWAY_TOKEN";
+            };
+          };
+        };
+      };
+    };
+  };
+
+  # Enable onepassword-secrets service to fetch the gateway token
+  services.onepassword-secrets = {
+    enable = true;
+    secrets.openclawGatewayToken = {
+      reference = "OpenClaw Gateway Token/credential";
+      path = "/var/run/openclaw-gateway-token";
+      mode = "0400";
+      owner = "monkey";
+      group = "staff";
+      services = ["com.steipete.openclaw.gateway"];
+    };
+  };
 }

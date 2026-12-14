@@ -117,9 +117,9 @@
           && builtins.hasAttr metadataExtension megamanx.home-manager.users.monkey.home.file
           && pkgs.lib.hasInfix "http://127.0.0.1:8081/v1" megamanx.home-manager.users.monkey.home.file.${discoveryExtension}.text
           && pkgs.lib.hasInfix "model-metadata.mjs" megamanx.home-manager.users.monkey.home.file.${discoveryExtension}.text
-          && !(lydia.myConfig.tailscale.enable or false)
+          && lydia.myConfig.tailscale.enable
           && !(wweaver.myConfig.tailscale.enable or false)
-          && !(pkgs.lib.hasInfix "megamanx" lydia.myConfig.pi.models.bifrost.baseUrl)
+          && lydia.myConfig.pi.models.bifrost.baseUrl == "http://megamanx:8081/v1"
           && !(pkgs.lib.hasInfix "megamanx" wweaver.myConfig.pi.models.bifrost.baseUrl)
         then ""
         else ''echo "FAIL: Pi Bifrost should follow tailnet membership while preserving providers and discovery"; exit 1''
@@ -298,6 +298,37 @@
         else ''echo "FAIL: Darwin SSH must default off and only be enabled by explicit host opt-in"; exit 1''
     }
     echo "  Darwin SSH: Lydia and MegamanX opt in; wweaver remains disabled ✓"
+
+    ${
+      let
+        lydia = self.darwinConfigurations.Lydia.config;
+        openclaw = lydia.home-manager.users.monkey.programs.openclaw;
+        secret = lydia.services.onepassword-secrets.secrets.openclawGatewayToken;
+      in
+        if
+          lydia.myConfig.tailscale.enable
+          && lydia.myConfig.tailscale.authKeyTags == ["tag:home-lab"]
+          && lydia.services.tailscale.enable
+          && (lydia.myConfig.tailscale.serve or {}) == {}
+          && openclaw.enable
+          && !openclaw.installApp
+          && openclaw.config.gateway.bind == "loopback"
+          && openclaw.config.gateway.tailscale.mode == "serve"
+          && openclaw.config.gateway.auth.mode == "token"
+          && openclaw.config.gateway.auth.token.source == "env"
+          && openclaw.config.gateway.auth.token.id == "OPENCLAW_GATEWAY_TOKEN"
+          && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
+          && lydia.services.onepassword-secrets.enable
+          && secret.reference == "op://Opnix/OpenClaw Gateway Token/credential"
+          && secret.path == "/var/run/openclaw-gateway-token"
+          && secret.mode == "0400"
+          && secret.owner == "monkey"
+          && secret.group == "staff"
+          && secret.services == ["com.steipete.openclaw.gateway"]
+        then ""
+        else ''echo "FAIL: Lydia must run a loopback OpenClaw gateway exposed via native Tailscale Serve"; exit 1''
+    }
+    echo "  Lydia OpenClaw gateway and tailnet-only exposure: ✓"
 
     ${
       let
