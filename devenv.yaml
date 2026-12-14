@@ -25,7 +25,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   openchamber:
-    url: github:openchamber/openchamber/72854476764f30779a5b2d1fa911615d6c8a7869
+    url: github:openchamber/openchamber/v2.10.0
     inputs:
       nixpkgs:
         follows: nixpkgs

@@ -281,7 +281,7 @@ in {
       if self == null
       then {}
       else self.nixosConfigurations.zero.config.home-manager.users.monkey.programs.opencode.settings;
-    bifrostProvider = zeroOpenCodeSettings.provider.megamanx-bifrost or {};
+    bifrostProvider = zeroOpenCodeSettings.providers.megamanx-bifrost or {};
   in
     pkgs.runCommand "test-zero-cloud-only-config"
     {}
@@ -290,13 +290,13 @@ in {
 
       # OpenCode uses GPT-6 Luna through the MegamanX Bifrost provider.
       ${assertContainsStr "Bifrost cloud default model" ''model = "megamanx-bifrost/opencode-go/gpt-6-luna"'' zeroConfigText}
-      ${assertContainsStr "Bifrost legacy provider package" ''npm = "@ai-sdk/openai-compatible"'' zeroConfigText}
+      ${assertContainsStr "Bifrost V2 provider package" ''package = "@opencode/ai/providers/openai-compatible"'' zeroConfigText}
       ${assertContainsStr "MegamanX Bifrost endpoint" ''baseURL = "http://megamanx:8081/v1"'' zeroConfigText}
       ${assertContainsStr "Zero-specific Bifrost credential" ''onePasswordItem = "Bifrost Zero API Key/credential"'' zeroConfigText}
       ${assertContainsStr "Zero dynamically discovers Bifrost models" "dynamicModels = true" zeroConfigText}
       ${assertNotContainsStr "Zero does not maintain a static Bifrost model list" "models.\"omlx/" zeroConfigText}
       ${
-        if (bifrostProvider.options.modelsDiscovery.enabled or false) && bifrostProvider.options.modelsDiscovery.endpoint == "/v1/models" && bifrostProvider.options.modelsDiscovery.modelInfoFormat == "bifrost"
+        if (bifrostProvider.settings.modelsDiscovery.enabled or false) && bifrostProvider.settings.modelsDiscovery.endpoint == "/v1/models" && bifrostProvider.settings.modelsDiscovery.modelInfoFormat == "bifrost" && bifrostProvider.settings.modelsDiscovery.cache.ttlSeconds == 900 && builtins.elem "opencode-models-discovery@2.4.2" zeroOpenCodeSettings.plugins
         then ''echo "  generated provider discovers Bifrost models: OK"''
         else ''echo "FAIL: generated Bifrost model discovery is not configured"; exit 1''
       }

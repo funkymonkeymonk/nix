@@ -113,10 +113,11 @@ in {
         providers = lib.mkForce {
           megamanx-bifrost = {
             name = "MegamanX Bifrost";
-            npm = "@ai-sdk/openai-compatible";
+            package = "@opencode/ai/providers/openai-compatible";
             baseURL = "http://megamanx:8081/v1";
             onePasswordItem = "Bifrost Zero API Key/credential";
             dynamicModels = true;
+            modelDiscoveryCacheTtlSeconds = 900;
           };
         };
       };

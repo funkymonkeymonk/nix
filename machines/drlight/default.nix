@@ -44,7 +44,9 @@ in {
   systemd.services.openchamber = {
     after = ["opnix-secrets.service"];
     requires = ["opnix-secrets.service"];
-    environment.OPENCODE_CONFIG_DIR = lib.mkForce "/var/lib/openchamber";
+    # OpenChamber needs its private config file, but discovery must still load
+    # the Nix-managed user config for providers and plugins.
+    environment.OPENCODE_CONFIG_DIR = lib.mkForce "/home/monkey/.config/opencode";
     environment.OPENCODE_CONFIG = lib.mkForce "/var/lib/openchamber/opencode.json";
     serviceConfig = {
       StateDirectory = "openchamber";
@@ -73,10 +75,11 @@ in {
       opencode.providers = lib.mkForce {
         local-bifrost = {
           name = "MegamanX Bifrost";
-          npm = "@ai-sdk/openai-compatible";
+          package = "@opencode/ai/providers/openai-compatible";
           baseURL = "http://megamanx:8081/v1";
           models."omlx/qwen4-35b-a3b".name = "Qwen4 35B A3B (oMLX)";
           dynamicModels = true;
+          modelDiscoveryCacheTtlSeconds = 900;
           onePasswordItem = "Bifrost OpenChamber API Key/credential";
         };
       };

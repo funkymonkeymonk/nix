@@ -32,13 +32,14 @@ in {
     # the discovery plugin rather than pinned in the generated config.
     myConfig.opencode.providers.local-bifrost = lib.mkDefault {
       name = "Local Bifrost";
-      npm = "@ai-sdk/anthropic";
+      package = "@opencode/ai/providers/anthropic-compatible";
       apiKey = "bifrost-local";
       baseURL = "http://${host}:${bifrostPort}/anthropic/v1";
       models."omlx/qwen4-35b-a3b" = {
         name = "Qwen4 35B A3B (oMLX)";
       };
       dynamicModels = true;
+      modelDiscoveryCacheTtlSeconds = 900;
     };
 
     # Auto-configure bifrost as MCP gateway

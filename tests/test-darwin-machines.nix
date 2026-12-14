@@ -14,8 +14,8 @@
       && pkgs.lib.hasSuffix suffix (builtins.toString module))
     machine.modules;
 
-  lydiaMigrationTest = pkgs.runCommand "test-lydia-migration" {} ''
-    echo "=== Testing Lydia Machine Config ==="
+  darwinMachinesTest = pkgs.runCommand "test-darwin-machines" {} ''
+    echo "=== Testing Darwin Machine Configurations ==="
     echo ""
 
     # Lydia replaces the obsolete darwin-server identity.
@@ -319,9 +319,9 @@
     echo "  wweaver: Jev disabled; no Jev 1Password secret configured ✓"
 
     echo ""
-    echo "All Lydia machine tests passed"
+    echo "All Darwin machine tests passed"
     touch $out
   '';
 in {
-  inherit lydiaMigrationTest;
+  inherit darwinMachinesTest;
 }

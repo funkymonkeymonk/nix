@@ -93,10 +93,11 @@ Nix configuration.
 
 Bifrost advertises OpenCode Go's context and output limits in `/v1/models`.
 Nix sets Qwen OMLX's advertised limits because oMLX does not report them. The
-limits are 128,000 context tokens and 30,720 output tokens. Pi uses the
-advertised context window and caps output at 32,000 tokens. These are client
-limits. They do not change oMLX's runtime allocation or guarantee that every
-context size fits available memory.
+limits are 128,000 context tokens and 30,720 output tokens. Bifrost exposes
+these limits through `/v1/models` to clients such as Drlight's OpenCode and Pi.
+Clients use the advertised context window and may impose their own output cap.
+These are client limits. They do not change oMLX's runtime allocation or
+guarantee that every context size fits available memory.
 
 Zero's OpenCode client also uses the authenticated Bifrost `/v1` endpoint and
 discovers available OpenCode Go and oMLX models from `/v1/models`. Its virtual

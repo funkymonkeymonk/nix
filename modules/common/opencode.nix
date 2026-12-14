@@ -123,6 +123,12 @@
             description = "Fetch available models from the provider's /v1/models endpoint at runtime (useful for LiteLLM proxies)";
           };
 
+          modelDiscoveryCacheTtlSeconds = lib.mkOption {
+            type = lib.types.nullOr lib.types.ints.unsigned;
+            default = null;
+            description = "Optional model discovery cache lifetime in seconds";
+          };
+
           onePasswordItem = lib.mkOption {
             type = lib.types.str;
             default = "";

@@ -48,9 +48,9 @@
     bifrost.url = "github:maximhq/bifrost?ref=transports/v2.6.0";
     bifrost.inputs.nixpkgs.follows = "nixpkgs";
 
-    # OpenChamber web workspace for OpenCode. Pinned to the revision in
-    # devenv.lock so flake and Machines builds evaluate the same source.
-    openchamber.url = "github:openchamber/openchamber/72854476764f30779a5b2d1fa911615d6c8a7869";
+    # OpenChamber web workspace for OpenCode. Pin the stable release so flake
+    # and Machines builds evaluate the same source.
+    openchamber.url = "github:openchamber/openchamber/v2.10.0";
     openchamber.inputs.nixpkgs.follows = "nixpkgs";
 
     # Pi plugins - extensions and skills for pi coding agent

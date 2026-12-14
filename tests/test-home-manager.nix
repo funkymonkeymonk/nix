@@ -124,12 +124,22 @@
         baseURL = "http://megamanx:8081/v1";
         baseURLOpnixItem = "";
         onePasswordItem = "Bifrost Zero API Key/credential";
-        dynamicModels = false;
+        dynamicModels = true;
+        modelDiscoveryCacheTtlSeconds = 900;
         models."opencode-go/gpt-6-luna".name = "GPT-6 Luna";
       };
     };
   };
-  opencodeV2Home = mkOpencodeHome opencodeV2Role;
+  opencodeV2DynamicProvider = let
+    dynamicProviderConfig = lib.recursiveUpdate opencodeV2Role.myConfig.opencode.providers.megamanx-bifrost {
+      dynamicModels = true;
+      modelDiscoveryCacheTtlSeconds = 900;
+    };
+    dynamicRole = lib.recursiveUpdate opencodeV2Role {
+      myConfig.opencode.providers.megamanx-bifrost = dynamicProviderConfig;
+    };
+  in
+    (mkOpencodeHome dynamicRole).programs.opencode.settings;
   opencodeSecretOsConfig = lib.recursiveUpdate opencodeRole {
     isDarwin = false;
     onepassword = {
@@ -376,9 +386,9 @@ in {
       }
 
       ${
-        if opencodeRole.opencode.providers.local-bifrost.npm == "@ai-sdk/anthropic"
-        then ''echo "  Bifrost adapter = @ai-sdk/anthropic: OK"''
-        else ''echo "  Bifrost adapter should be @ai-sdk/anthropic!"; exit 1''
+        if opencodeRole.opencode.providers.local-bifrost.package == "@opencode/ai/providers/anthropic-compatible"
+        then ''echo "  Bifrost V2 adapter configured: OK"''
+        else ''echo "  Bifrost V2 adapter should use @opencode/ai/providers/anthropic-compatible!"; exit 1''
       }
 
       ${
@@ -406,39 +416,45 @@ in {
       }
 
       ${
-        if opencodeHome.programs.opencode.settings.provider.local-bifrost.npm == "@ai-sdk/anthropic"
-        then ''echo "  generated Anthropic adapter = @ai-sdk/anthropic: OK"''
-        else ''echo "  generated Anthropic adapter is incorrect!"; exit 1''
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.package == "@opencode/ai/providers/anthropic-compatible"
+        then ''echo "  generated V2 Anthropic-compatible adapter: OK"''
+        else ''echo "  generated V2 Anthropic-compatible adapter is incorrect!"; exit 1''
       }
 
       ${
-        if opencodeHome.programs.opencode.settings.provider.local-bifrost.options.apiKey == "bifrost-local"
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.settings.apiKey == "bifrost-local"
         then ''echo "  generated Bifrost local API key: OK"''
         else ''echo "  generated Bifrost local API key is incorrect!"; exit 1''
       }
 
       ${
-        if opencodeHome.programs.opencode.settings.provider.local-bifrost.options.baseURL == "http://127.0.0.1:8081/anthropic/v1"
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.settings.baseURL == "http://127.0.0.1:8081/anthropic/v1"
         then ''echo "  generated Bifrost Anthropic API URL = /anthropic/v1: OK"''
         else ''echo "  generated Bifrost API URL should use the Anthropic /anthropic/v1 endpoint!"; exit 1''
       }
 
       ${
-        if opencodeHome.programs.opencode.settings.provider.local-bifrost.options.modelsDiscovery.endpoint == "/v1/models"
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.settings.modelsDiscovery.endpoint == "/v1/models"
         then ''echo "  generated Bifrost discovery URL = /v1/models: OK"''
         else ''echo "  generated Bifrost discovery URL should be /v1/models!"; exit 1''
       }
 
       ${
-        if opencodeHome.programs.opencode.settings.provider.local-bifrost.options.modelsDiscovery.modelInfoFormat == "bifrost"
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.settings.modelsDiscovery.modelInfoFormat == "bifrost"
         then ''echo "  generated Bifrost metadata discovery: OK"''
         else ''echo "  generated Bifrost metadata discovery is incorrect!"; exit 1''
       }
 
       ${
-        if builtins.elem "opencode-models-discovery@latest" opencodeHome.programs.opencode.settings.plugin
-        then ''echo "  discovery plugin loaded: OK"''
-        else ''echo "  discovery plugin should be loaded!"; exit 1''
+        if builtins.elem "opencode-models-discovery@2.4.2" opencodeHome.programs.opencode.settings.plugins
+        then ''echo "  V2 discovery plugin loaded: OK"''
+        else ''echo "  V2 discovery plugin should be loaded!"; exit 1''
+      }
+
+      ${
+        if opencodeHome.programs.opencode.settings.providers.local-bifrost.settings.modelsDiscovery.cache.ttlSeconds == 900
+        then ''echo "  discovery cache TTL = 15 minutes: OK"''
+        else ''echo "  discovery cache TTL should be 900 seconds!"; exit 1''
       }
 
       echo "All OpenCode Bifrost defaults verified"
@@ -447,7 +463,7 @@ in {
 
   opencodeV2BifrostProviderTest = pkgs.runCommand "test-opencode-v2-bifrost-provider" {} ''
     echo "=== Testing OpenCode V2 Bifrost provider ==="
-    SETTINGS=${lib.escapeShellArg (builtins.toJSON opencodeV2Home.programs.opencode.settings)}
+    SETTINGS=${lib.escapeShellArg (builtins.toJSON opencodeV2DynamicProvider)}
     ${pkgs.python3}/bin/python - "$SETTINGS" <<'PY'
     import json
     import sys
@@ -457,9 +473,12 @@ in {
     assert provider["package"] == "@opencode/ai/providers/openai-compatible", provider
     assert provider["settings"]["baseURL"] == "http://megamanx:8081/v1", provider
     assert provider["settings"]["apiKey"] == "{file:~/.config/opencode/secrets/megamanx-bifrost-apikey}", provider
+    assert provider["settings"]["modelsDiscovery"]["enabled"] is True, provider
+    assert provider["settings"]["modelsDiscovery"]["cache"]["ttlSeconds"] == 900, provider
     assert provider["models"]["opencode-go/gpt-6-luna"]["name"] == "GPT-6 Luna", provider
     assert settings["model"] == "megamanx-bifrost/opencode-go/gpt-6-luna", settings
     assert "megamanx-bifrost" not in settings.get("provider", {}), settings
+    assert "opencode-models-discovery@2.4.2" in settings["plugins"], settings
     PY
     touch $out
   '';

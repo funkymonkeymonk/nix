@@ -71,12 +71,11 @@ with lib; let
   # plugin (https://www.npmjs.com/package/opencode-models-discovery), not by
   # any custom script — we just need to opt each provider in via
   # options.modelsDiscovery and make sure the plugin is loaded.
-  providersWithDynamicModels = lib.filterAttrs (_name: provider: provider.dynamicModels or false) cfg.providers;
-  hasDynamicModels = providersWithDynamicModels != {};
-
   # Build provider config with API key references (only if onePasswordItem is set)
   legacyProviders = lib.filterAttrs (_name: provider: (provider.package or null) == null) cfg.providers;
   v2Providers = lib.filterAttrs (_name: provider: (provider.package or null) != null) cfg.providers;
+  hasLegacyDynamicModels = lib.filterAttrs (_name: provider: provider.dynamicModels or false) legacyProviders != {};
+  hasV2DynamicModels = lib.filterAttrs (_name: provider: provider.dynamicModels or false) v2Providers != {};
   providerConfig =
     lib.mapAttrs (
       _name: provider: let
@@ -103,7 +102,13 @@ with lib; let
               endpoint = "/v1/models";
               smartModelName = true;
               modelInfoFormat = "bifrost";
-              cache.enabled = true;
+              cache =
+                {
+                  enabled = true;
+                }
+                // optionalAttrs (provider.modelDiscoveryCacheTtlSeconds != null) {
+                  ttlSeconds = provider.modelDiscoveryCacheTtlSeconds;
+                };
             };
           }
           else {};
@@ -136,7 +141,26 @@ with lib; let
               if hasSecretApiKey
               then "{file:~/.config/opencode/secrets/${_name}-apikey}"
               else provider.apiKey;
-          });
+          })
+          // (
+            if provider.dynamicModels or false
+            then {
+              modelsDiscovery = {
+                enabled = true;
+                endpoint = "/v1/models";
+                smartModelName = true;
+                modelInfoFormat = "bifrost";
+                cache =
+                  {
+                    enabled = true;
+                  }
+                  // optionalAttrs (provider.modelDiscoveryCacheTtlSeconds != null) {
+                    ttlSeconds = provider.modelDiscoveryCacheTtlSeconds;
+                  };
+              };
+            }
+            else {}
+          );
       in
         {
           inherit (provider) name package;
@@ -252,8 +276,11 @@ with lib; let
     // (optionalAttrs (cfg.agents != {}) {
       agent = agentConfig;
     })
-    // (optionalAttrs hasDynamicModels {
+    // (optionalAttrs hasLegacyDynamicModels {
       plugin = ["opencode-models-discovery@latest"];
+    })
+    // (optionalAttrs hasV2DynamicModels {
+      plugins = ["opencode-models-discovery@2.4.2"];
     });
 in {
   config = mkIf cfg.enable {

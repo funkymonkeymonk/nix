@@ -65,7 +65,7 @@
   testZero = import ./test-zero.nix {inherit pkgs self;};
   testCoreBootstrap = import ./test-phase5-core-bootstrap.nix {inherit pkgs self inputs;};
   testPhase3Zero = import ./test-phase3-zero.nix {inherit pkgs self inputs;};
-  testLydiaMigration = import ./test-lydia-migration.nix {inherit pkgs self inputs;};
+  testDarwinMachines = import ./test-darwin-machines.nix {inherit pkgs self inputs;};
   testPhase2Cattle = import ./test-phase2-cattle.nix {inherit pkgs self;};
   testLibrary =
     if self != null
@@ -291,11 +291,11 @@ in
     obsidian-options = testObsidian.obsidianOptionsTest;
     obsidian-custom-options = testObsidian.obsidianCustomOptionsTest;
 
-    # oMLX Darwin boot service and deliberately managed Homebrew fallback
-    omlx-custom-kernel-homebrew = testOmlx.omlxCustomKernelHomebrewTest;
+    # oMLX Darwin boot service (nix-packaged runtime)
+    omlx-package-wiring = testOmlx.omlxPackageWiringTest;
+    omlx-runtime-dependencies = testOmlx.omlxRuntimeDependenciesTest;
     omlx-boot-daemon = testOmlx.omlxBootDaemonTest;
     omlx-metal-toolchain-mount-boot-daemon = testOmlx.metalToolchainMountDaemonTest;
-    omlx-homebrew-update-policy = testOmlx.omlxHomebrewUpdatePolicyTest;
 
     # NixOS module option tests
     typed-attrs-options = testNixosModules.typedAttrsOptionsTest;
@@ -336,7 +336,7 @@ in
     phase3-zero = testPhase3Zero.phase3ZeroTest;
     phase3-zero-flake-parts = testPhase3Zero.phase3ZeroFlakePartsTest;
 
-    lydia-migration = testLydiaMigration.lydiaMigrationTest;
+    darwin-machines = testDarwinMachines.darwinMachinesTest;
 
     # library/lib/mk-system.nix builder tests
     mk-darwin-system =

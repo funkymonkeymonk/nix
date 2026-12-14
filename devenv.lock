@@ -1370,17 +1370,17 @@
         "opencode": "opencode"
       },
       "locked": {
-        "lastModified": 1795947599,
-        "narHash": "sha256-313QBlsdxjR6l67pkzqQGYM4CwDfZiwgeQ8ackFjnjY=",
+        "lastModified": 1797012276,
+        "narHash": "sha256-/fOlS122SKeCE5PjSYXfMRErHCntwKtC/Zglj3ujjLU=",
         "owner": "openchamber",
         "repo": "openchamber",
-        "rev": "72854476764f30779a5b2d1fa911615d6c8a7869",
+        "rev": "1232eeb7bb6fdd94586e4e48bf7f669e33e10e0e",
         "type": "github"
       },
       "original": {
         "owner": "openchamber",
+        "ref": "v2.10.0",
         "repo": "openchamber",
-        "rev": "72854476764f30779a5b2d1fa911615d6c8a7869",
         "type": "github"
       }
     },
@@ -1389,16 +1389,16 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1795650768,
-        "narHash": "sha256-9TZ2myisKUFQGFsydllTiJYgCaUJ7snL2nYYdUVronY=",
+        "lastModified": 1796841475,
+        "narHash": "sha256-X+eH+8sXI22E69d5zDWLtISmPag/T/32Q8qt7euEM2c=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "fc31a485317970bcf6be7b431a9830aaef875731",
+        "rev": "d98c6c183c72d0f9aa66108721b2a27c04936df2",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
-        "ref": "v2.4.2",
+        "ref": "v2.5.1",
         "repo": "opencode",
         "type": "github"
       }
