@@ -1,0 +1,88 @@
+# Focused checks for Lydia's Nix-managed OpenClaw gateway.
+{
+  pkgs,
+  self,
+  ...
+}: let
+  inherit (pkgs) lib;
+  lydia = self.darwinConfigurations.Lydia.config;
+  openclaw = lydia.home-manager.users.monkey.programs.openclaw;
+  gateway = openclaw.config.gateway;
+  token = gateway.auth.token;
+  secret = lydia.services.onepassword-secrets.secrets.openclawGatewayToken;
+  gatewayAgent =
+    lydia.home-manager.users.monkey.launchd.user.agents."com.steipete.openclaw.gateway"
+    or {};
+
+  gatewayConfigValid =
+    openclaw.enable
+    && !openclaw.installApp
+    && gateway.bind == "loopback"
+    && gateway.tailscale.mode == "serve"
+    && gateway.auth.mode == "token"
+    && token.source == "env"
+    && token.provider == "default"
+    && token.id == "OPENCLAW_GATEWAY_TOKEN"
+    && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
+    && lib.hasInfix "openclaw" openclaw.package.name
+    && openclaw.launchd.enable
+    && openclaw.launchd.label == "com.steipete.openclaw.gateway"
+    && (gatewayAgent.config.Label or null) == "com.steipete.openclaw.gateway"
+    && (gatewayAgent.enable or false);
+
+  secretWiringValid =
+    lydia.services.onepassword-secrets.enable
+    && secret.reference == "op://Opnix/OpenClaw Gateway Token/credential"
+    && secret.path == "/var/run/openclaw-gateway-token"
+    && secret.mode == "0400"
+    && secret.owner == "monkey"
+    && secret.group == "staff"
+    && secret.services == ["com.steipete.openclaw.gateway"];
+
+  tailnetOnlyValid =
+    lydia.myConfig.tailscale.enable
+    && lydia.myConfig.tailscale.authKeyTags == ["tag:home-lab"]
+    && lydia.services.tailscale.enable
+    && (lydia.myConfig.tailscale.serve or {}) == {}
+    && !(builtins.hasAttr "tailscale-serve-openclaw" lydia.launchd.daemons)
+    && gateway.tailscale.mode != "funnel";
+in {
+  openclawLydiaDarwin =
+    pkgs.runCommand "test-openclaw-lydia-darwin" {}
+    ''
+      echo "=== Checking Lydia's Nix-managed OpenClaw gateway ==="
+
+      if ${lib.boolToString gatewayConfigValid}; then
+        echo "  gateway binds loopback, uses native Tailscale Serve and an env-backed token: OK"
+      else
+        echo "FAIL: OpenClaw gateway config must be loopback + native serve + env token"
+        echo "  enable=${lib.boolToString openclaw.enable} installApp=${lib.boolToString openclaw.installApp}"
+        echo "  bind=${toString gateway.bind} serveMode=${toString gateway.tailscale.mode} authMode=${toString gateway.auth.mode}"
+        echo "  tokenSource=${toString token.source} tokenId=${toString token.id}"
+        echo "  envPath=${toString openclaw.environment.OPENCLAW_GATEWAY_TOKEN}"
+        echo "  package=${toString openclaw.package.name}"
+        exit 1
+      fi
+
+      if ${lib.boolToString secretWiringValid}; then
+        echo "  Opnix resolves the unqualified token reference into Opnix vault: OK"
+      else
+        echo "FAIL: gateway token secret must resolve via Opnix into a 0400 runtime file"
+        echo "  reference=${toString secret.reference} path=${toString secret.path} mode=${toString secret.mode}"
+        echo "  owner=${toString secret.owner} group=${toString secret.group} services=${builtins.toJSON secret.services}"
+        exit 1
+      fi
+
+      if ${lib.boolToString tailnetOnlyValid}; then
+        echo "  Tailscale enrollment is tailnet-only with no duplicate Serve mapping: OK"
+      else
+        echo "FAIL: Lydia must enroll in Tailscale and leave Serve to OpenClaw"
+        echo "  enable=${lib.boolToString lydia.myConfig.tailscale.enable} tags=${builtins.toJSON lydia.myConfig.tailscale.authKeyTags}"
+        echo "  serveMappings=${builtins.toJSON (lydia.myConfig.tailscale.serve or {})}"
+        exit 1
+      fi
+
+      echo "All OpenClaw Darwin checks passed"
+      touch $out
+    '';
+}
