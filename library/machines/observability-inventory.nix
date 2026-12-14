@@ -1,9 +1,18 @@
 {catalog}: let
   machineNames = builtins.attrNames catalog;
   exporterMetadata = machine: machine.nodeExporter or {};
-  enabled = machine: (exporterMetadata machine).enable or false;
   exporterPort = machine: (exporterMetadata machine).port or 9100;
   exporterAddress = machine: (exporterMetadata machine).address or machine.hostname;
+  # A machine is a scrape target when its exporter is enabled and it has a
+  # reachable address. The enable default is true so every machine with an
+  # address is monitored without per-machine opt-in (matching the
+  # node_exporter module option default); machines without a hostname
+  # (bootstrap, installer-iso) are excluded because they have no reachable
+  # address to scrape.
+  enabled = machine: let
+    address = exporterAddress machine;
+  in
+    (exporterMetadata machine).enable or true && address != null;
   targets = builtins.concatLists (map (name: let
     machine = catalog.${name};
     address = exporterAddress machine;
@@ -42,7 +51,7 @@ in {
       // lib.optionalAttrs hasNodeExporter {
         myConfig.nodeExporter =
           {
-            enable = lib.mkForce (metadata.enable or false);
+            enable = lib.mkForce (metadata.enable or true);
           }
           // lib.optionalAttrs hasNodeExporterPort {
             port = lib.mkForce (metadata.port or 9100);

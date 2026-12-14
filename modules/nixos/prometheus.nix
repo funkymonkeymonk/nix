@@ -1,13 +1,11 @@
 # Prometheus metrics backend for the NixOS type-observability archetype.
 #
-# Wraps the native NixOS `services.prometheus` + `services.prometheus.exporters.node`
-# modules with this repo's myConfig.* option convention (matching
-# modules/nixos/vector.nix and modules/nixos/loki.nix, and the option names
-# used by the Darwin equivalents in
-# modules/services/{prometheus,node-exporter}/darwin.nix — those are a
-# separate module tree entirely, hand-rolled via launchd since nix-darwin
-# has no native Prometheus service; NixOS does, so this module is a thin
-# wrapper instead).
+# Wraps the native NixOS `services.prometheus` module with this repo's
+# myConfig.* option convention (matching modules/nixos/vector.nix and
+# modules/nixos/loki.nix). The node_exporter itself is owned by
+# modules/nixos/node-exporter.nix, which modules/nixos/base.nix imports, so
+# the option and exporter are available on every NixOS device; this module
+# only wires the Prometheus collector and the "node" scrape job.
 #
 # Basic alert rules (service down, high memory, low disk) are wired here —
 # Prometheus evaluates rules; modules/nixos/alertmanager.nix routes/dedupes
@@ -25,7 +23,6 @@
 }:
 with lib; let
   cfg = config.myConfig.prometheus;
-  nodeExporterCfg = config.myConfig.nodeExporter;
   ultraRemoteDiskConfig =
     lib.attrByPath ["myConfig" "ultraMediaDownloadStage" "remoteDisk"] {
       enable = false;
@@ -139,34 +136,6 @@ in {
     };
   };
 
-  options.myConfig.nodeExporter = {
-    enable = mkEnableOption "Prometheus node_exporter for system metrics";
-
-    port = mkOption {
-      type = types.port;
-      default = 9100;
-      description = "Port for node_exporter HTTP server.";
-    };
-
-    textfileDirectory = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "Optional node_exporter textfile collector directory for aggregate custom metrics.";
-    };
-
-    openFirewallInterfaces = mkOption {
-      type = types.listOf types.str;
-      default = ["tailscale0"];
-      description = ''
-        Network interfaces allowed to reach node_exporter. The default exposes
-        metrics over Tailscale only; add a non-Tailscale interface explicitly
-        when access from that network is intended. Set to [] for local-only
-        access. The exporter listens on IPv4 interfaces, while this firewall
-        list controls its network reachability.
-      '';
-    };
-  };
-
   config = mkMerge [
     (mkIf cfg.enable {
       services.prometheus = {
@@ -194,23 +163,6 @@ in {
 
       networking.firewall.interfaces."tailscale0".allowedTCPPorts =
         mkIf cfg.openFirewallTailscale [cfg.port];
-    })
-    (mkIf nodeExporterCfg.enable {
-      services.prometheus.exporters.node = {
-        enable = true;
-        port = nodeExporterCfg.port;
-        # The interface-specific firewall below restricts the wildcard socket
-        # without relying on Tailscale's dynamic interface address.
-        listenAddress = "0.0.0.0";
-        extraFlags =
-          optional
-          (nodeExporterCfg.textfileDirectory != null)
-          "--collector.textfile.directory=${nodeExporterCfg.textfileDirectory}";
-      };
-
-      networking.firewall.interfaces = genAttrs nodeExporterCfg.openFirewallInterfaces (_: {
-        allowedTCPPorts = [nodeExporterCfg.port];
-      });
     })
   ];
 }

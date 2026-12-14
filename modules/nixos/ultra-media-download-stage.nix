@@ -150,10 +150,12 @@ in {
     }
   ];
   users.users.node-exporter.extraGroups = lib.optionals remoteDiskEnabled ["ultra-media-metrics"];
-  myConfig.nodeExporter.textfileDirectory =
-    if remoteDiskEnabled
-    then remoteDiskMetricsDirectory
-    else null;
+  # Append this producer's directory (rather than overwrite the list) so
+  # node_exporter keeps every textfile directory any producer registered.
+  myConfig.nodeExporter.textfileDirectories = lib.unique (
+    (lib.optionals remoteDiskEnabled [remoteDiskMetricsDirectory])
+    ++ config.myConfig.nodeExporter.textfileDirectories
+  );
   systemd.tmpfiles.rules = lib.optionals remoteDiskEnabled [
     "d ${remoteDiskMetricsDirectory} 2750 ultra-sync ultra-media-metrics - -"
     "z ${remoteDiskMetricsDirectory} 2750 ultra-sync ultra-media-metrics - -"
