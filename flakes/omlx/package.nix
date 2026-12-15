@@ -232,7 +232,7 @@ in
         python.pkgs.scikit-build-core
         python.pkgs.cmake
       ]
-      ++ lib.optionals stdenv.isDarwin [
+      ++ lib.optionals stdenv.hostPlatform.isDarwin [
         darwin.cctools
       ];
 
