@@ -74,10 +74,17 @@
   jellyfinWebhookPluginPackageTest = let
     package = pkgs.jellyfinWebhookPlugin;
   in
-    assert package.version == "22.0.0.0";
-      pkgs.runCommand "test-jellyfin-webhook-plugin-package" {} ''
-        test -f ${package}/Jellyfin.Plugin.Webhook.dll
-        test -f ${package}/meta.json
+    if pkgs.stdenv.hostPlatform.isLinux
+    then
+      assert package.version == "22.0.0.0";
+        pkgs.runCommand "test-jellyfin-webhook-plugin-package" {} ''
+          test -f ${package}/Jellyfin.Plugin.Webhook.dll
+          test -f ${package}/meta.json
+          touch $out
+        ''
+    else
+      pkgs.runCommand "test-jellyfin-webhook-plugin-package-skipped" {} ''
+        echo "Skipped: Jellyfin Webhook plugin is available only on Linux"
         touch $out
       '';
 

@@ -82,8 +82,6 @@ in {
     systemd.timers.liquidctl-metrics = timer;
 
     # Register this producer's directory with node_exporter's textfile collector.
-    # Append (rather than overwrite) so other producers keep their own
-    # directories; each module owns a distinct directory.
-    myConfig.nodeExporter.textfileDirectories = lib.lists.unique ([cfg.directory] ++ config.myConfig.nodeExporter.textfileDirectories);
+    myConfig.nodeExporter.textfileDirectories = [cfg.directory];
   };
 }
