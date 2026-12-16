@@ -160,9 +160,6 @@ in {
             static_configs = [{targets = map (target: target.target) nodeExporterInventory;}];
           };
       };
-
-      networking.firewall.interfaces."tailscale0".allowedTCPPorts =
-        mkIf cfg.openFirewallTailscale [cfg.port];
     })
   ];
 }
