@@ -11,14 +11,14 @@
   token = gateway.auth.token;
   secret = lydia.services.onepassword-secrets.secrets.openclawGatewayToken;
   gatewayAgent =
-    lydia.home-manager.users.monkey.launchd.user.agents."com.steipete.openclaw.gateway"
+    lydia.home-manager.users.monkey.launchd.agents."com.steipete.openclaw.gateway"
     or {};
 
   gatewayConfigValid =
     openclaw.enable
     && !openclaw.installApp
-    && gateway.bind == "loopback"
-    && gateway.tailscale.mode == "serve"
+    && gateway.bind == "lan"
+    && gateway.tailscale.mode == "off"
     && gateway.auth.mode == "token"
     && token.source == "env"
     && token.provider == "default"
@@ -39,13 +39,9 @@
     && secret.group == "staff"
     && secret.services == ["com.steipete.openclaw.gateway"];
 
-  tailnetOnlyValid =
-    lydia.myConfig.tailscale.enable
-    && lydia.myConfig.tailscale.authKeyTags == ["tag:home-lab"]
-    && lydia.services.tailscale.enable
-    && (lydia.myConfig.tailscale.serve or {}) == {}
-    && !(builtins.hasAttr "tailscale-serve-openclaw" lydia.launchd.daemons)
-    && gateway.tailscale.mode != "funnel";
+  tailscaleDisabledValid =
+    !lydia.myConfig.tailscale.enable
+    && (lydia.myConfig.tailscale.serve or {}) == {};
 in {
   openclawLydiaDarwin =
     pkgs.runCommand "test-openclaw-lydia-darwin" {}
@@ -53,9 +49,9 @@ in {
       echo "=== Checking Lydia's Nix-managed OpenClaw gateway ==="
 
       if ${lib.boolToString gatewayConfigValid}; then
-        echo "  gateway binds loopback, uses native Tailscale Serve and an env-backed token: OK"
+        echo "  gateway binds LAN, tailscale serve is off, and uses an env-backed token: OK"
       else
-        echo "FAIL: OpenClaw gateway config must be loopback + native serve + env token"
+        echo "FAIL: OpenClaw gateway config must be lan + tailscale off + env token"
         echo "  enable=${lib.boolToString openclaw.enable} installApp=${lib.boolToString openclaw.installApp}"
         echo "  bind=${toString gateway.bind} serveMode=${toString gateway.tailscale.mode} authMode=${toString gateway.auth.mode}"
         echo "  tokenSource=${toString token.source} tokenId=${toString token.id}"
@@ -73,10 +69,10 @@ in {
         exit 1
       fi
 
-      if ${lib.boolToString tailnetOnlyValid}; then
-        echo "  Tailscale enrollment is tailnet-only with no duplicate Serve mapping: OK"
+      if ${lib.boolToString tailscaleDisabledValid}; then
+        echo "  Tailscale is disabled on Lydia (deferred): OK"
       else
-        echo "FAIL: Lydia must enroll in Tailscale and leave Serve to OpenClaw"
+        echo "FAIL: Lydia Tailscale must stay disabled with no serve mappings"
         echo "  enable=${lib.boolToString lydia.myConfig.tailscale.enable} tags=${builtins.toJSON lydia.myConfig.tailscale.authKeyTags}"
         echo "  serveMappings=${builtins.toJSON (lydia.myConfig.tailscale.serve or {})}"
         exit 1

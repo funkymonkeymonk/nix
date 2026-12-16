@@ -63,9 +63,9 @@
   drlightLanFirewall = drlightGateway.networking.firewall.interfaces.eno1 or {};
   drlightTailnetFirewall = drlightGateway.networking.firewall.interfaces.tailscale0 or {};
   drlightDnsmasq = drlightGateway.services.dnsmasq.settings or {};
-  # Drlight remains the NixOS Tailscale gateway; Lydia is the Darwin machine
-  # enrolled for its OpenClaw gateway. Every other machine stays off Tailscale.
-  tailscaleEnabledMachine = name: name == "drlight" || name == "Lydia";
+  # Drlight remains the only NixOS Tailscale gateway. Lydia defers Tailscale
+  # and serves the OpenClaw gateway on the LAN instead.
+  tailscaleEnabledMachine = name: name == "drlight";
   gatewayCatalogValid =
     lib.all
     (
@@ -147,18 +147,15 @@
     megamanxServeMapping
     == {}
     && !(megamanxConfig.launchd.daemons ? tailscale-serve-bifrost);
-  # Lydia uses OpenClaw's native managed Serve, so the repo's own Serve mapping
-  # table must stay empty for her.
+  # Lydia defers Tailscale; the gateway serves on the LAN directly.
   lydiaConfig = self.darwinConfigurations.Lydia.config;
   lydiaOpenclaw = lydiaConfig.home-manager.users.monkey.programs.openclaw;
   lydiaTailscaleValid =
-    lydiaConfig.myConfig.tailscale.enable
-    && lydiaConfig.myConfig.tailscale.authKeyTags == ["tag:home-lab"]
-    && lydiaConfig.services.tailscale.enable
+    !lydiaConfig.myConfig.tailscale.enable
     && (lydiaConfig.myConfig.tailscale.serve or {}) == {}
     && !(builtins.hasAttr "tailscale-serve-openclaw" lydiaConfig.launchd.daemons)
-    && lydiaOpenclaw.config.gateway.bind == "loopback"
-    && lydiaOpenclaw.config.gateway.tailscale.mode == "serve";
+    && lydiaOpenclaw.config.gateway.bind == "lan"
+    && lydiaOpenclaw.config.gateway.tailscale.mode == "off";
 
   megamanxBifrostAuth = megamanxConfig.myConfig.bifrost.auth;
   megamanxBifrostSecrets = megamanxConfig.myConfig.onepassword.secrets;
@@ -313,9 +310,9 @@ in {
       exit 1
     fi
     if ${lib.boolToString lydiaTailscaleValid}; then
-      echo "  Lydia runs the OpenClaw gateway on loopback with native Tailscale Serve: OK"
+      echo "  Lydia runs the OpenClaw gateway on LAN with Tailscale disabled: OK"
     else
-      echo "FAIL: Lydia must bind the OpenClaw gateway to loopback and use native Tailscale Serve"
+      echo "FAIL: Lydia must bind the OpenClaw gateway to LAN and keep Tailscale disabled"
       exit 1
     fi
     touch $out

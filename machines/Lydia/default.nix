@@ -58,12 +58,12 @@
       # Gateway configuration
       config = {
         gateway = {
-          # Bind to loopback only; Tailscale Serve exposes it to the tailnet
-          bind = "loopback";
+          # Bind to all interfaces on the local network (Tailscale deferred)
+          bind = "lan";
 
-          # Use Tailscale Serve (not Funnel) for tailnet-only access
+          # Tailscale Serve exposure is deferred until the tailnet is set up
           tailscale = {
-            mode = "serve";
+            mode = "off";
           };
 
           # Token authentication via env var pointing to the secret file
@@ -84,7 +84,7 @@
   services.onepassword-secrets = {
     enable = true;
     secrets.openclawGatewayToken = {
-      reference = "OpenClaw Gateway Token/credential";
+      reference = "op://Opnix/OpenClaw Gateway Token/credential";
       path = "/var/run/openclaw-gateway-token";
       mode = "0400";
       owner = "monkey";
