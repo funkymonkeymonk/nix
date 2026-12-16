@@ -9,13 +9,33 @@
 #
 # Each module that produces metrics registers its own textfile directory via
 # myConfig.nodeExporter.textfileDirectories.
+#
+# The firewall is built here as a single aggregated assignment so that both
+# the Prometheus collector port (when openFirewallTailscale is set) and the
+# node_exporter port are wired into the same attrset, avoiding the two-module
+# conflict where prometheus.nix and node-exporter.nix would otherwise both
+# assign to networking.firewall.interfaces.
 {
   config,
   lib,
+  options,
   ...
 }:
 with lib; let
   nodeExporterCfg = config.myConfig.nodeExporter;
+
+  # prometheus.nix is only imported by the type-server/headless-server
+  # archetype, so the option may not exist. Guard on *presence*, matching the
+  # pattern used for alertmanager wiring in prometheus.nix.
+  hasPrometheus = builtins.hasAttr "prometheus" (options.myConfig or {});
+  prometheusCfg =
+    if hasPrometheus
+    then config.myConfig.prometheus
+    else {
+      enable = false;
+      port = 0;
+      openFirewallTailscale = false;
+    };
 in {
   options.myConfig.nodeExporter = {
     enable = mkOption {
@@ -70,8 +90,20 @@ in {
         nodeExporterCfg.textfileDirectories;
     };
 
-    networking.firewall.interfaces = genAttrs nodeExporterCfg.openFirewallInterfaces (_: {
-      allowedTCPPorts = [nodeExporterCfg.port];
-    });
+    # Aggregate the Prometheus collector port (when openFirewallTailscale is set)
+    # and the node_exporter port into one attrset assignment.
+    networking.firewall.interfaces = let
+      prometheusInterfaces =
+        if prometheusCfg.enable && prometheusCfg.openFirewallTailscale
+        then ["tailscale0"]
+        else [];
+      nodeExporterInterfaces = nodeExporterCfg.openFirewallInterfaces;
+      allInterfaces = lib.unique (prometheusInterfaces ++ nodeExporterInterfaces);
+    in
+      genAttrs allInterfaces (iface: {
+        allowedTCPPorts =
+          (optional (builtins.elem iface prometheusInterfaces) prometheusCfg.port)
+          ++ (optional (builtins.elem iface nodeExporterInterfaces) nodeExporterCfg.port);
+      });
   };
 }
