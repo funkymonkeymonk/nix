@@ -229,7 +229,7 @@
       spaceGuardRemoteDiskAssertionResults = map (assertion: assertion.assertion) drlightWithSpaceGuardWithoutRemoteDisk.assertions;
       ultraRemoteDiskConfig = drlight.myConfig.ultraMediaDownloadStage.remoteDisk or {};
       ultraRemoteDiskMetricsDirectory = "/run/ultra-media-metrics";
-      nodeExporterTextfileDirectory = drlight.myConfig.nodeExporter.textfileDirectory or null;
+      nodeExporterTextfileDirectories = drlight.myConfig.nodeExporter.textfileDirectories or [];
       nodeExporterExtraFlags = drlight.services.prometheus.exporters.node.extraFlags or [];
       nodeExporterExtraGroups = drlight.users.users.node-exporter.extraGroups or [];
       ultraPrometheusRules = builtins.concatStringsSep "\n" (drlight.services.prometheus.rules or []);
@@ -897,7 +897,7 @@
            ${checkTrue "Drlight enables account-level seedbox disk monitoring" (ultraRemoteDiskConfig.enable or false)}
            ${checkEqual "seedbox capacity uses the configured decimal 4 TB" 4000000000000 (ultraRemoteDiskConfig.capacityBytes or null)}
            ${checkEqual "seedbox warning threshold uses decimal 3 TB" 3000000000000 (ultraRemoteDiskConfig.warningThresholdBytes or null)}
-           ${checkEqual "node_exporter textfile collector uses the private Ultra metrics directory" ultraRemoteDiskMetricsDirectory nodeExporterTextfileDirectory}
+           ${checkEqual "node_exporter textfile collector uses the private Ultra metrics directory" [ultraRemoteDiskMetricsDirectory] nodeExporterTextfileDirectories}
            ${checkTrue "node_exporter reads the dedicated metrics group" (builtins.elem "ultra-media-metrics" nodeExporterExtraGroups && builtins.elem "--collector.textfile.directory=/run/ultra-media-metrics" nodeExporterExtraFlags)}
            ${checkTrue "the unified worker writes remote usage metrics only through its private group path" (builtins.elem ultraRemoteDiskMetricsDirectory (ultraDownloadStageServiceConfig.ReadWritePaths or []) && builtins.elem "ultra-media-metrics" (ultraDownloadStageServiceConfig.SupplementaryGroups or []) && builtins.elem "ultra-media-metrics" (builtins.attrNames (drlight.users.groups or {})) && builtins.elem "d /run/ultra-media-metrics 2750 ultra-sync ultra-media-metrics - -" ultraMetricsTmpfiles && builtins.elem "z /run/ultra-media-metrics 2750 ultra-sync ultra-media-metrics - -" ultraMetricsTmpfiles)}
            ${checkEqual "a shared oneshot prepares the Ultra metrics directory before any consumer starts" ["oneshot" true] [(ultraMetricsDirectoryServiceConfig.Type or null) (ultraMetricsDirectoryServiceConfig.RemainAfterExit or false)]}
