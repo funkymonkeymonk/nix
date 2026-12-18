@@ -23,6 +23,12 @@
     && token.source == "env"
     && token.provider == "default"
     && token.id == "OPENCLAW_GATEWAY_TOKEN"
+    && gateway.controlUi.allowedOrigins
+    == [
+      "http://lydia.home.buildingbananas.com:18789"
+      "http://localhost:18789"
+      "http://127.0.0.1:18789"
+    ]
     && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
     && lib.hasInfix "openclaw" openclaw.package.name
     && openclaw.launchd.enable
@@ -51,10 +57,11 @@ in {
       if ${lib.boolToString gatewayConfigValid}; then
         echo "  gateway binds LAN, tailscale serve is off, and uses an env-backed token: OK"
       else
-        echo "FAIL: OpenClaw gateway config must be lan + tailscale off + env token"
+        echo "FAIL: OpenClaw gateway config must be lan + tailscale off + env token + control UI allowlist"
         echo "  enable=${lib.boolToString openclaw.enable} installApp=${lib.boolToString openclaw.installApp}"
         echo "  bind=${toString gateway.bind} serveMode=${toString gateway.tailscale.mode} authMode=${toString gateway.auth.mode}"
         echo "  tokenSource=${toString token.source} tokenId=${toString token.id}"
+        echo "  allowedOrigins=${builtins.toJSON gateway.controlUi.allowedOrigins}"
         echo "  envPath=${toString openclaw.environment.OPENCLAW_GATEWAY_TOKEN}"
         echo "  package=${toString openclaw.package.name}"
         exit 1

@@ -75,6 +75,15 @@
               id = "OPENCLAW_GATEWAY_TOKEN";
             };
           };
+
+          # Allow the Control UI to be reached from the LAN hostname
+          controlUi = {
+            allowedOrigins = [
+              "http://lydia.home.buildingbananas.com:18789"
+              "http://localhost:18789"
+              "http://127.0.0.1:18789"
+            ];
+          };
         };
       };
     };
