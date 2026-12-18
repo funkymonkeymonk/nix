@@ -315,6 +315,12 @@
           && openclaw.config.gateway.auth.mode == "token"
           && openclaw.config.gateway.auth.token.source == "env"
           && openclaw.config.gateway.auth.token.id == "OPENCLAW_GATEWAY_TOKEN"
+          && openclaw.config.gateway.controlUi.allowedOrigins
+          == [
+            "http://lydia.home.buildingbananas.com:18789"
+            "http://localhost:18789"
+            "http://127.0.0.1:18789"
+          ]
           && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
           && lydia.services.onepassword-secrets.enable
           && secret.reference == "op://Opnix/OpenClaw Gateway Token/credential"

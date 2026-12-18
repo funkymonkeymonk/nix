@@ -155,7 +155,13 @@
     && (lydiaConfig.myConfig.tailscale.serve or {}) == {}
     && !(builtins.hasAttr "tailscale-serve-openclaw" lydiaConfig.launchd.daemons)
     && lydiaOpenclaw.config.gateway.bind == "lan"
-    && lydiaOpenclaw.config.gateway.tailscale.mode == "off";
+    && lydiaOpenclaw.config.gateway.tailscale.mode == "off"
+    && lydiaOpenclaw.config.gateway.controlUi.allowedOrigins
+    == [
+      "http://lydia.home.buildingbananas.com:18789"
+      "http://localhost:18789"
+      "http://127.0.0.1:18789"
+    ];
 
   megamanxBifrostAuth = megamanxConfig.myConfig.bifrost.auth;
   megamanxBifrostSecrets = megamanxConfig.myConfig.onepassword.secrets;
