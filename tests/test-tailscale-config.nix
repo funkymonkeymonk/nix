@@ -63,9 +63,10 @@
   drlightLanFirewall = drlightGateway.networking.firewall.interfaces.eno1 or {};
   drlightTailnetFirewall = drlightGateway.networking.firewall.interfaces.tailscale0 or {};
   drlightDnsmasq = drlightGateway.services.dnsmasq.settings or {};
-  # Drlight remains the only NixOS Tailscale gateway. Lydia defers Tailscale
-  # and serves the OpenClaw gateway on the LAN instead.
-  tailscaleEnabledMachine = name: name == "drlight";
+  # Lydia and Drlight are the only machines with Tailscale enabled. Lydia uses
+  # OpenClaw's native Tailscale Serve on the tailnet hostname; Drlight serves
+  # Bifrost through the repo's launchd Serve mapping.
+  tailscaleEnabledMachine = name: name == "drlight" || name == "Lydia";
   gatewayCatalogValid =
     lib.all
     (
@@ -75,6 +76,8 @@
         else !(machine.config.myConfig.tailscale.enable or false)
     )
     gatewayMachines;
+  # Only Drlight uses a repo-level Serve mapping. Lydia exposes OpenClaw via
+  # OpenClaw's native Tailscale Serve, so its repo serve mapping stays empty.
   nonDrlightServeDisabled =
     lib.all
     (
@@ -147,20 +150,21 @@
     megamanxServeMapping
     == {}
     && !(megamanxConfig.launchd.daemons ? tailscale-serve-bifrost);
-  # Lydia defers Tailscale; the gateway serves on the LAN directly.
+  # Lydia exposes the OpenClaw gateway on the tailnet via OpenClaw's native
+  # Tailscale Serve, binding the gateway to loopback and serving HTTPS.
   lydiaConfig = self.darwinConfigurations.Lydia.config;
   lydiaOpenclaw = lydiaConfig.home-manager.users.monkey.programs.openclaw;
   lydiaTailscaleValid =
-    !lydiaConfig.myConfig.tailscale.enable
+    lydiaConfig.myConfig.tailscale.enable
     && (lydiaConfig.myConfig.tailscale.serve or {}) == {}
     && !(builtins.hasAttr "tailscale-serve-openclaw" lydiaConfig.launchd.daemons)
-    && lydiaOpenclaw.config.gateway.bind == "lan"
-    && lydiaOpenclaw.config.gateway.tailscale.mode == "off"
+    && lydiaOpenclaw.config.gateway.bind == "loopback"
+    && lydiaOpenclaw.config.gateway.tailscale.mode == "serve"
     && lydiaOpenclaw.config.gateway.controlUi.allowedOrigins
     == [
-      "http://lydia.home.buildingbananas.com:18789"
-      "http://localhost:18789"
-      "http://127.0.0.1:18789"
+      "https://lydia.home.buildingbananas.com:18789"
+      "https://localhost:18789"
+      "https://127.0.0.1:18789"
     ];
 
   megamanxBifrostAuth = megamanxConfig.myConfig.bifrost.auth;
