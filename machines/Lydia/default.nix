@@ -1,6 +1,7 @@
 {
   inputs,
   lib,
+  pkgs,
   ...
 }: {
   # Target system: aarch64-darwin
@@ -27,6 +28,10 @@
   myConfig.roles."agent-skills".enable = true;
   myConfig.roles."pi".enable = true;
 
+  # Enable Tailscale with deployment-generated OAuth authentication
+  myConfig.tailscale.enable = true;
+  myConfig.tailscale.authKeyTags = ["tag:home-lab"];
+
   launchd.daemons.nix-auto-upgrade = {
     serviceConfig = {
       ProgramArguments = [
@@ -51,19 +56,61 @@
       installApp = false;
       launchd.enable = true;
       launchd.label = "com.steipete.openclaw.gateway";
+      runtimePlugins = ["discord"];
+      runtimePackages = [pkgs.tailscale];
 
       # Token authentication via environment file path
-      environment.OPENCLAW_GATEWAY_TOKEN = "/var/run/openclaw-gateway-token";
+      environment = {
+        OPENCLAW_GATEWAY_TOKEN = "/var/run/openclaw-gateway-token";
+        DISCORD_BOT_TOKEN = "/var/run/discord-bot-token";
+      };
 
-      # Gateway configuration
+      # OpenClaw configuration
       config = {
-        gateway = {
-          # Bind to all interfaces on the local network (Tailscale deferred)
-          bind = "lan";
+        # Model provider: Local Bifrost on MegamanX
+        models = {
+          providers = {
+            local-bifrost = {
+              api = "openai-completions";
+              baseUrl = "http://megamanx:8081/v1";
+            };
+          };
+        };
 
-          # Tailscale Serve exposure is deferred until the tailnet is set up
+        # Discord channel configuration
+        channels = {
+          discord = {
+            enabled = true;
+            token = {
+              source = "env";
+              provider = "default";
+              id = "DISCORD_BOT_TOKEN";
+            };
+          };
+        };
+
+        # Agent configuration
+        agents = {
+          defaults = {
+            model = "omlx/qwen4-35b-a3b";
+          };
+          entries = {
+            main = {
+              identity = {
+                name = "Wadsworth";
+              };
+            };
+          };
+        };
+
+        # Gateway configuration
+        gateway = {
+          # Bind to loopback only; Tailscale Serve exposes it on the tailnet
+          bind = "loopback";
+
+          # Tailscale Serve exposure for tailnet-only HTTPS access
           tailscale = {
-            mode = "off";
+            mode = "serve";
           };
 
           # Token authentication via env var pointing to the secret file
@@ -76,12 +123,12 @@
             };
           };
 
-          # Allow the Control UI to be reached from the LAN hostname
+          # Allow the Control UI to be reached from the tailnet hostname
           controlUi = {
             allowedOrigins = [
-              "http://lydia.home.buildingbananas.com:18789"
-              "http://localhost:18789"
-              "http://127.0.0.1:18789"
+              "https://lydia.home.buildingbananas.com:18789"
+              "https://localhost:18789"
+              "https://127.0.0.1:18789"
             ];
           };
         };
