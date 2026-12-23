@@ -200,12 +200,12 @@ in {
     discord
 
     # Hardware-specific packages for connected peripherals
-    liquidctl # Corsair H100i RGB PRO XT AIO cooling control
     openrgb # IT8297 RGB LED controller on motherboard
     openrazer-daemon # Razer Naga Trinity mouse (driver userspace)
     polychromatic # GUI for openrazer device management
     nvme-cli # Samsung NVMe SSD diagnostics
     smartmontools # Drive health monitoring
+    lm_sensors # CPU/GPU/NVMe/motherboard sensor readings (sensors)
     v4l-utils # Logitech C920 webcam (v4l2-ctl)
     amdgpu_top # AMD GPU monitoring
     libva-utils # AMD GPU VA-API diagnostics (vainfo)
@@ -213,6 +213,11 @@ in {
     pciutils # Hardware debug (lspci)
     usbutils # Hardware debug (lsusb)
   ];
+
+  # Allow active local users to read NVMe SMART/temperature sensors without sudo.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="nvme", KERNEL=="nvme[0-9]*", TAG+="uaccess"
+  '';
 
   # Razer Naga Trinity mouse support (udev rules + userspace daemon)
   hardware.openrazer = {
