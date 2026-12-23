@@ -143,8 +143,7 @@
     # target generation).
     "nixos/node-exporter.nix"
     # Tested via test-observability-inventory.nix (textfileDirectories wiring).
-    # Note: zero no longer uses liquidctl (Cooler Master ML240L V2 RGB has no
-    # USB telemetry); module remains for machines with liquidctl-capable AIOs.
+    # Module remains for machines with liquidctl-capable AIOs.
     "nixos/liquidctl-metrics.nix"
     # Tested via the drlight machine evaluation and test-zero.nix.
     "nixos/backup.nix"
