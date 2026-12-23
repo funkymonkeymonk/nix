@@ -241,13 +241,14 @@ in {
     '';
 
   # Test: zero should have hardware-specific packages for connected peripherals
-  # Corsair H100i RGB PRO XT AIO (liquidctl), Razer Naga Trinity (openrazer + polychromatic),
-  # IT8297 RGB controller (openrgb), NVMe drives (nvme-cli + smartmontools), AMD GPU
-  # diagnostics (amdgpu_top + libva-utils + vulkan-tools), C920 webcam (v4l-utils),
-  # and general hardware debug tools (pciutils + usbutils)
+  # Cooler Master ML240L V2 RGB AIO has no USB/liquidctl telemetry (pump/fan on
+  # motherboard headers, RGB via controller/header), so liquidctl is not expected.
+  # Razer Naga Trinity (openrazer + polychromatic), IT8297 RGB controller (openrgb),
+  # NVMe drives (nvme-cli + smartmontools), AMD GPU diagnostics (amdgpu_top +
+  # libva-utils + vulkan-tools), C920 webcam (v4l-utils), and general hardware debug
+  # tools (pciutils + usbutils).
   zeroHardwarePackagesTest = let
     expectedPackages = [
-      "liquidctl"
       "openrgb"
       "polychromatic"
       "nvme-cli"
@@ -259,6 +260,10 @@ in {
       "pciutils"
       "usbutils"
     ];
+    unexpectedPackageLines = [
+      "    liquidctl #"
+      "    liquidctl\n"
+    ];
     checkPkg = pkg:
       assertContainsStr "has ${pkg}" pkg zeroConfigText;
   in
@@ -268,6 +273,7 @@ in {
       echo "=== Testing Zero hardware packages ==="
 
       ${lib.concatMapStringsSep "\n" checkPkg expectedPackages}
+      ${lib.concatMapStringsSep "\n" (line: assertNotContainsStr "does not have liquidctl package" line zeroConfigText) unexpectedPackageLines}
       ${assertContainsStr "openrazer block" "hardware.openrazer = {" zeroConfigText}
       ${assertContainsStr "openrazer enabled" "enable = true" zeroConfigText}
       ${assertContainsStr "openrazer users" ''"monkey"'' zeroConfigText}

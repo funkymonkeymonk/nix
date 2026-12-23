@@ -200,7 +200,8 @@ in {
     discord
 
     # Hardware-specific packages for connected peripherals
-    liquidctl # Corsair H100i RGB PRO XT AIO cooling control
+    # Cooler Master ML240L V2 RGB: no USB/liquidctl telemetry (pump/fan controlled via
+    # motherboard headers; RGB via included controller or motherboard RGB header).
     openrgb # IT8297 RGB LED controller on motherboard
     openrazer-daemon # Razer Naga Trinity mouse (driver userspace)
     polychromatic # GUI for openrazer device management
