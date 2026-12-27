@@ -25,6 +25,7 @@ in rec {
           (mkNixpkgsConfigModule {inherit inputs;})
           (import ../../modules)
           inputs.determinate.darwinModules.default
+          (import ../../modules/common/cachix-determinate.nix)
           {
             determinateNix.enable = true;
             determinateNix.determinateNixd.garbageCollector.strategy = "automatic";
