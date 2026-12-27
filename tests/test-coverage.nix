@@ -142,8 +142,8 @@
     # textfile collector wiring) and test-observability-inventory.nix (catalog
     # target generation).
     "nixos/node-exporter.nix"
-    # Tested via test-observability-inventory.nix (textfileDirectories wiring)
-    # and test-zero.nix (liquidctl system package presence).
+    # Tested via test-observability-inventory.nix (textfileDirectories wiring).
+    # Module remains for machines with liquidctl-capable AIOs.
     "nixos/liquidctl-metrics.nix"
     # Tested via the drlight machine evaluation and test-zero.nix.
     "nixos/backup.nix"
