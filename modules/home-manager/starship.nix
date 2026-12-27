@@ -63,14 +63,21 @@ in {
         format = "[$symbol$nix_shell]($style) ";
       };
 
+      # Username: shown before the host, e.g. user@host
+      username = {
+        show_always = true;
+        style_user = "bold fg:${p.blue}";
+        style_root = "bold fg:${p.blue}";
+        format = "[$user]($style)@";
+        disabled = false;
+      };
+
       # Hostname: visible in all contexts (helpful for multi-machine workflows)
       hostname = {
         ssh_only = false;
         disabled = false;
-        format = "[$hostname]($style) in ";
+        format = "[$hostname]($style) ";
         style = "bold dimmed fg:${p.blue}";
-        truncation_length = 0;
-        truncate_to_repo = false;
       };
 
       # Show time since last command completed (more useful than absolute time)
@@ -92,9 +99,8 @@ in {
         # Only show when we're inside a jj repository
         when = "jj root >/dev/null 2>&1";
         # Show the bookmark and change id
-        symbol = "🥋 ";
         style = "bold fg:${p.brightBlack}";
-        format = "[$output]($style) ";
+        format = "[🥋 ]($style)$output ";
         # Use jj to get the current bookmark and change id
         shell = ["bash" "--noprofile" "--norc"];
         command = ''
@@ -112,9 +118,8 @@ in {
       "custom.git_flag" = {
         # Only show when we're inside a git repo that has no jj repo
         when = "! jj root >/dev/null 2>&1 && [ -d .git ]";
-        symbol = "⚠ ";
         style = "bold fg:${p.brightRed}";
-        format = "[$symbol]($style) ";
+        format = "[⚠ ]($style)git ";
         shell = ["bash" "--noprofile" "--norc"];
         command = "echo 'git'";
       };
