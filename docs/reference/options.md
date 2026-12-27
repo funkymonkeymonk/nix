@@ -290,6 +290,14 @@ or changing a `myConfig.*` option.
 | `radarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
 | `radarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
 | `radarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `recyclarr` | submodule | `{ }` | — |
+| `recyclarr.configFile` | null or absolute path | `null` | Path to a Recyclarr YAML configuration file. See the [official configuration reference](https://recyclarr.dev/reference/configuration/) for details. The API keys for Sonarr, Radarr, and Lidarr can be referenced using environment variables (with the string "!env_var SONARR_API_KEY"). Note: You cannot set both `configFile` and `configuration` options. |
+| `recyclarr.configuration` | null or Yaml value | `null` | Recyclarr YAML configuration as a Nix attribute set. For detailed configuration options and examples, see the [official configuration reference](https://recyclarr.dev/reference/configuration/). The API keys for Sonarr, Radarr, and Lidarr can be referenced using environment variables (with the string "!env_var SONARR_API_KEY"). Note: You cannot set both `configFile` and `configuration` options. |
+| `recyclarr.enable` | boolean | `false` | Whether to enable Recyclarr synchronization with arr applications. |
+| `recyclarr.group` | string | `"recyclarr"` | Group under which Recyclarr runs. |
+| `recyclarr.package` | package | `pkgs.recyclarr` | The Recyclarr package to use. |
+| `recyclarr.schedule` | string | `"daily"` | When to run Recyclarr in systemd calendar format (e.g., 'daily', 'hourly', '0 */6 *:00'). |
+| `recyclarr.user` | string | `"recyclarr"` | User account under which Recyclarr runs. |
 | `sonarr` | submodule | `{ }` | — |
 | `sonarr.adminAuth` | submodule | `{ }` | Runtime-only administrator credentials reconciled through the local Arr API. |
 | `sonarr.adminAuth.enable` | boolean | `false` | Whether to enable declarative sonarr Forms-auth credentials. |
