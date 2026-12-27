@@ -72,6 +72,7 @@ in {
   imports = [
     ./mylar3.nix
     ./media-app-reconciliation.nix
+    ./recyclarr.nix
   ];
 
   services.radarr = {
