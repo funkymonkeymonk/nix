@@ -3,9 +3,10 @@
   pkgs,
   ...
 }: {
-  # Import shell aliases module
+  # Import shell configuration modules
   imports = [
     ./aliases.nix
+    ./starship.nix
   ];
 
   programs.zsh = {

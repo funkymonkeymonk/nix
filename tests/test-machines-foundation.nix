@@ -48,7 +48,7 @@
       stdenv.hostPlatform = {inherit isDarwin system;};
     } {devenv = previousDevenv;}).devenv;
   darwinDevenv = overlayDevenv true "aarch64-darwin" "nixpkgs-darwin-devenv";
-  linuxDevenv = overlayDevenv false pkgs.stdenv.hostPlatform.system "nixpkgs-linux-devenv";
+  linuxDevenv = overlayDevenv false "x86_64-linux" "nixpkgs-linux-devenv";
   foundationPackages = import ../modules/roles/foundation-packages.nix {inherit pkgs;};
   manifestPath = ../secretspec.toml;
   manifestExists = builtins.pathExists manifestPath;

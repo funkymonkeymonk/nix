@@ -97,7 +97,7 @@
         ${checkEqual "Lydia workstation has no Alertmanager backend" false (lydia.services.prometheus.alertmanager.enable or false)}
         ${checkEqual "Lydia workstation has no Loki backend" false (lydia.services.loki.enable or false)}
         ${checkEqual "Lydia workstation has no Grafana launchd service" false (lydia.launchd.daemons ? grafana)}
-        ${checkEqual "Lydia is not added to the node-exporter inventory" false (builtins.elem "Lydia" actualInventoryNames)}
+        ${checkEqual "Lydia is added to the node-exporter inventory" true (builtins.elem "Lydia" actualInventoryNames)}
         ${checkEqual "oMLX Darwin has no Prometheus backend" false (omlxServer.myConfig.prometheus.enable or false)}
         ${checkEqual "oMLX Darwin has no Prometheus service" false (omlxServer.launchd.daemons ? prometheus)}
         ${checkEqual "oMLX Darwin retains catalog node_exporter" true omlxServer.myConfig.nodeExporter.enable}

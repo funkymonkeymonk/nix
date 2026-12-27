@@ -138,6 +138,13 @@
     # type-server machine wiring)
     "nixos/prometheus.nix"
     "nixos/alertmanager.nix"
+    # Tested via test-nixos-observability.nix (node_exporter option defaults,
+    # textfile collector wiring) and test-observability-inventory.nix (catalog
+    # target generation).
+    "nixos/node-exporter.nix"
+    # Tested via test-observability-inventory.nix (textfileDirectories wiring)
+    # and test-zero.nix (liquidctl system package presence).
+    "nixos/liquidctl-metrics.nix"
     # Tested via the drlight machine evaluation and test-zero.nix.
     "nixos/backup.nix"
     # Tested via test-nixos-garbage-collection.nix (settings, activation metadata,

@@ -324,7 +324,7 @@ or changing a `myConfig.*` option.
 | `listenOnTailscale` | boolean | `false` | Resolve the current Tailscale IPv4 address at service startup and bind only to that address. The service waits for Tailscale to become available, which keeps the metrics endpoint off the machine's LAN interfaces. |
 | `openFirewallInterfaces` | list of string | `[ "tailscale0" ]` | Network interfaces allowed to reach node_exporter. The default exposes metrics over Tailscale only; add a non-Tailscale interface explicitly when access from that network is intended. Set to [] for local-only access. The exporter listens on IPv4 interfaces, while this firewall list controls its network reachability. |
 | `port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `9100` | Port for node_exporter HTTP server |
-| `textfileDirectory` | null or string | `null` | Optional node_exporter textfile collector directory for aggregate custom metrics. |
+| `textfileDirectories` | list of string | `[ ]` | Directories scanned by the node_exporter textfile collector. Each module that produces metrics (e.g. liquidctl-metrics, ultra-media-download-stage) registers its own directory here so producers never share or overwrite each other's files. |
 
 ### myConfig.obsidian
 

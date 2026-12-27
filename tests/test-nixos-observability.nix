@@ -19,7 +19,16 @@
   inherit (pkgs) lib;
   stubs = import ./stubs.nix {inherit pkgs;};
 
-  prometheusStubs = stubs.base ++ stubs.nixosService ++ [../modules/nixos/prometheus.nix];
+  # node-exporter.nix declares the myConfig.nodeExporter options (single
+  # declaration site), so include it here to exercise the defaults and the
+  # enabled-state wiring under test.
+  prometheusStubs =
+    stubs.base
+    ++ stubs.nixosService
+    ++ [
+      ../modules/nixos/node-exporter.nix
+      ../modules/nixos/prometheus.nix
+    ];
   alertmanagerStubs = stubs.base ++ stubs.nixosService ++ [../modules/nixos/alertmanager.nix];
   observabilityBackendStubs =
     stubs.base
@@ -71,7 +80,10 @@
       modules =
         prometheusStubs
         ++ [
-          {config.myConfig.prometheus.enable = true;}
+          {
+            config.myConfig.prometheus.enable = true;
+            config.myConfig.nodeExporter.enable = false;
+          }
         ];
     }).config;
 
@@ -359,9 +371,9 @@ in {
     echo "=== Testing NixOS node_exporter Option Defaults ==="
 
     ${
-      if !nodeExporterDefaults.enable
-      then ''echo "  enable default = false: OK"''
-      else ''echo "  FAIL: enable should default to false"; exit 1''
+      if nodeExporterDefaults.enable
+      then ''echo "  enable default = true: OK"''
+      else ''echo "  FAIL: enable should default to true (node_exporter on by default)"; exit 1''
     }
 
     ${
