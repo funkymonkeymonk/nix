@@ -49,7 +49,7 @@ expected_machines=$(nix eval --impure --option builders "" --json --expr '
 while IFS= read -r machine; do
   assert_output_contains "$all_chart" "$machine (" "default output includes $machine"
 done < <(jq -r '.[]' <<< "$expected_machines")
-assert_output_contains "$all_chart" 'Formulae (modules/services/omlx/darwin.nix)' \
+assert_output_contains "$all_chart" 'Formulae (machines/wweaver)' \
   'Homebrew formula is grouped by its source module'
 assert_output_contains "$all_chart" 'Casks (modules/roles/homebrew.nix)' \
   'Homebrew casks are grouped by their role'

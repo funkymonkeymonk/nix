@@ -394,17 +394,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1796912355,
-        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
+        "lastModified": 1797949780,
+        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
         "type": "github"
       }
     },
@@ -915,11 +915,11 @@
     "grafana-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1793134833,
-        "narHash": "sha256-PAeYV+ZJWO6eoz+w2v0TsD3TYbkfWnvVrx3yHXmtkNU=",
+        "lastModified": 1798121492,
+        "narHash": "sha256-lcPR3J2Fjetp/s+i1nCnDxeDNt+J+fmSCiOjGQZf9q4=",
         "owner": "grafana",
         "repo": "skills",
-        "rev": "8fb72a527961f05e708f53d2a0500709e12d7970",
+        "rev": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8",
         "type": "github"
       },
       "original": {
@@ -996,17 +996,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1797128794,
-        "narHash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4=",
+        "lastModified": 1798434492,
+        "narHash": "sha256-A9vMSKKByiVxMSOTF5G2j41/QRfhVa3Vaa6WtvkOmMc=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       },
       "original": {
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       }
     },
@@ -1411,17 +1411,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1795279275,
-        "narHash": "sha256-Mple3GOJKmxb1UbxmIp1kDYFeLGBoIO1ijhm/ovhh2k=",
+        "lastModified": 1798217973,
+        "narHash": "sha256-7bpjTwwtJDmZMs7gr2/OsQU/O5/B/v+Z1M0cPP2Wl0k=",
         "owner": "brizzbuzz",
         "repo": "opnix",
-        "rev": "fd281a0731ff1bc97a1e6b3abf381509c9b2a4f0",
+        "rev": "6638fb34c9b6362c569a9e8be5c60a85dc0746ad",
         "type": "github"
       },
       "original": {
         "owner": "brizzbuzz",
         "repo": "opnix",
-        "rev": "fd281a0731ff1bc97a1e6b3abf381509c9b2a4f0",
+        "rev": "6638fb34c9b6362c569a9e8be5c60a85dc0746ad",
         "type": "github"
       }
     },
