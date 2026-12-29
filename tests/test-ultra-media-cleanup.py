@@ -1158,7 +1158,6 @@ class CleanupRuntimeTests(unittest.TestCase):
             secret_paths = {}
             secret_values = {
                 "rpc_url": "https://rpc.example.test/transmission/rpc",
-                "download_root": "/seedbox/complete",
                 "ssh_host": "seed.example.test",
                 "ssh_username": "seed-user",
                 "known_hosts": "seed.example.test ssh-ed25519 AAAA",
@@ -1169,6 +1168,7 @@ class CleanupRuntimeTests(unittest.TestCase):
                 secret_file = root / name
                 secret_file.write_text(value, encoding="utf-8")
                 secret_paths[name] = str(secret_file)
+            secret_paths["download_root"] = "/seedbox/complete"
             ssh_key = root / "ssh-key"
             ssh_key.write_text("private-key-fixture", encoding="utf-8")
             queue_root = root / "cleanup-queue"
@@ -1760,7 +1760,7 @@ class DownloadStagingTests(unittest.TestCase):
         arguments = [
             "--stage-downloads",
             "--rpc-url", "/secret/rpc-url",
-            "--download-root", "/secret/download-root",
+            "--download-root", "/home/funkymonkeymonk/downloads/transmission",
             "--ssh-host", "/secret/ssh-host",
             "--ssh-username", "/secret/ssh-username",
             "--known-hosts", "/secret/known-hosts",
@@ -1773,7 +1773,8 @@ class DownloadStagingTests(unittest.TestCase):
             "--cleanup-queue-root", "/var/lib/ultra-media/cleanup-queue",
         ]
 
-        def fake_stage(_secret_paths, _key, **kwargs):
+        def fake_stage(secret_paths, _key, **kwargs):
+            captured["download_root"] = secret_paths["download_root"]
             captured.update(kwargs)
             return result
 
@@ -1786,6 +1787,10 @@ class DownloadStagingTests(unittest.TestCase):
         self.assertEqual(
             captured["cleanup_queue_root"],
             "/var/lib/ultra-media/cleanup-queue",
+        )
+        self.assertEqual(
+            captured["download_root"],
+            "/home/funkymonkeymonk/downloads/transmission",
         )
         event = json.loads(output.getvalue().splitlines()[-1])
         self.assertEqual(event["event"], "staging_run_result")
@@ -1800,7 +1805,6 @@ class DownloadStagingTests(unittest.TestCase):
     def write_runtime_secrets(self, root, rpc_url="https://rpc.example.test/transmission/rpc"):
         values = {
             "rpc_url": rpc_url,
-            "download_root": "/seedbox/complete downloads",
             "ssh_host": "seedbox.example.test",
             "ssh_username": "seed-user",
             "known_hosts": "seedbox.example.test ssh-ed25519 fake-key",
@@ -1812,6 +1816,7 @@ class DownloadStagingTests(unittest.TestCase):
             path = root / name
             path.write_text(value, encoding="utf-8")
             paths[name] = str(path)
+        paths["download_root"] = "/seedbox/complete downloads"
         return paths
 
     def torrent(self, complete, download_directory, file_paths):
@@ -2315,6 +2320,42 @@ class DownloadStagingTests(unittest.TestCase):
             key_path.write_text("test key", encoding="utf-8")
             secret_paths = self.write_runtime_secrets(root)
             secret_paths.pop("ssh_host")
+            process_calls = []
+
+            def mocked_process_runner(*args, **_kwargs):
+                process_calls.append(args)
+                return SimpleNamespace(returncode=0)
+
+            old_adapter = sys.modules.get("transmission_rpc")
+            sys.modules["transmission_rpc"] = transmission_rpc
+            try:
+                with patch.object(transmission_rpc, "build_opener") as build_opener:
+                    with self.assertRaises(staging.StagingConfigurationError) as raised:
+                        staging._stage_from_runtime_files(
+                            secret_paths,
+                            str(key_path),
+                            ssh_executable="fake-ssh",
+                            ssh_keygen_executable="fake-ssh-keygen",
+                            rsync_executable="fake-rsync",
+                            process_runner=mocked_process_runner,
+                            staging_root=root / ".arr-staging",
+                        )
+                self.assertEqual(raised.exception.reason, "credential_unavailable")
+                self.assertEqual(process_calls, [])
+                build_opener.assert_not_called()
+            finally:
+                if old_adapter is None:
+                    sys.modules.pop("transmission_rpc", None)
+                else:
+                    sys.modules["transmission_rpc"] = old_adapter
+
+    def test_missing_declared_download_root_blocks_before_ssh_or_rpc(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            key_path = root / "ssh-key"
+            key_path.write_text("test key", encoding="utf-8")
+            secret_paths = self.write_runtime_secrets(root)
+            secret_paths.pop("download_root")
             process_calls = []
 
             def mocked_process_runner(*args, **_kwargs):
@@ -2869,9 +2910,7 @@ class DownloadStagingTests(unittest.TestCase):
             runtime_root = root / "runtime"
             key_path.write_text("test key", encoding="utf-8")
             secret_paths = self.write_runtime_secrets(root, server.url)
-            Path(secret_paths["download_root"]).write_text(
-                "/seedbox/complete", encoding="utf-8"
-            )
+            secret_paths["download_root"] = "/seedbox/complete"
             transfer_commands = []
 
             def mocked_process_runner(arguments, **_kwargs):
@@ -3475,7 +3514,7 @@ class CleanupOrchestrationTests(unittest.TestCase):
                         "--apply",
                         "--queue-root", str(queue_root),
                         "--rpc-url", "/secret/rpc-url",
-                        "--download-root", "/secret/download-root",
+                        "--download-root", "/home/funkymonkeymonk/downloads/transmission",
                         "--ssh-host", "/secret/ssh-host",
                         "--ssh-username", "/secret/ssh-username",
                         "--known-hosts", "/secret/known-hosts",
@@ -3509,7 +3548,7 @@ class CleanupOrchestrationTests(unittest.TestCase):
                         "--apply",
                         "--queue-root", str(queue_root),
                         "--rpc-url", "/secret/rpc-url",
-                        "--download-root", "/secret/download-root",
+                        "--download-root", "/home/funkymonkeymonk/downloads/transmission",
                         "--ssh-host", "/secret/ssh-host",
                         "--ssh-username", "/secret/ssh-username",
                         "--known-hosts", "/secret/known-hosts",
@@ -3758,7 +3797,7 @@ class SyncOrchestrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 status = sync.main([
                     "--rpc-url", "/run/secrets/rpc-url",
-                    "--download-root", "/run/secrets/download-root",
+                    "--download-root", "/home/funkymonkeymonk/downloads/transmission",
                     "--ssh-host", "/run/secrets/ssh-host",
                     "--ssh-username", "/run/secrets/ssh-username",
                     "--known-hosts", "/run/secrets/known-hosts",
@@ -3802,7 +3841,7 @@ class SyncOrchestrationTests(unittest.TestCase):
             with redirect_stdout(output), redirect_stderr(errors):
                 status = sync.main([
                     "--rpc-url", "/run/secrets/rpc-url",
-                    "--download-root", "/run/secrets/download-root",
+                    "--download-root", "/home/funkymonkeymonk/downloads/transmission",
                     "--ssh-host", "/run/secrets/ssh-host",
                     "--ssh-username", "/run/secrets/ssh-username",
                     "--known-hosts", "/run/secrets/known-hosts",
@@ -3847,7 +3886,7 @@ class SyncOrchestrationTests(unittest.TestCase):
             with redirect_stdout(output):
                 status = sync.main([
                     "--rpc-url", "/run/secrets/rpc-url",
-                    "--download-root", "/run/secrets/download-root",
+                    "--download-root", "/home/funkymonkeymonk/downloads/transmission",
                     "--ssh-host", "/run/secrets/ssh-host",
                     "--ssh-username", "/run/secrets/ssh-username",
                     "--known-hosts", "/run/secrets/known-hosts",

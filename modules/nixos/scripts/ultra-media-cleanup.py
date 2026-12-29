@@ -1347,7 +1347,7 @@ def run_runtime_cleanup(
     queued_count = len(pending_receipts)
     try:
         rpc_url = _read_runtime_value(staging._read_secret_file, secret_paths["rpc_url"], "rpc_url_missing")
-        download_root = _read_runtime_value(staging._read_secret_file, secret_paths["download_root"], "download_root_missing")
+        download_root = secret_paths["download_root"]
         ssh_host = _read_runtime_value(staging._read_secret_file, secret_paths["ssh_host"], "ssh_config_missing")
         ssh_username = _read_runtime_value(staging._read_secret_file, secret_paths["ssh_username"], "ssh_config_missing")
         known_hosts = _read_runtime_value(staging._read_known_hosts_file, secret_paths["known_hosts"], "ssh_config_missing")
@@ -1721,7 +1721,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         reason = str(error)
         safe_reasons = {
             "download_root_malformed",
-            "download_root_missing",
             "rpc_password_missing",
             "rpc_url_insecure",
             "rpc_url_malformed",

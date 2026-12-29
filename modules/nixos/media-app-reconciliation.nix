@@ -94,7 +94,7 @@
     mkOption {
       type = types.str;
       inherit default;
-      description = "Runtime file containing a secret or remote path; its contents are never evaluated by Nix.";
+      description = "Runtime file containing a secret; its contents are never evaluated by Nix.";
     };
 
   transmissionOptions = app: {
@@ -107,7 +107,6 @@
     rpcUrlFile = secretFileOption "/run/secrets/ultra-media-stage-rpc-url";
     rpcUsernameFile = secretFileOption "/run/secrets/ultra-media-stage-rpc-username";
     rpcPasswordFile = secretFileOption "/run/secrets/ultra-media-stage-rpc-password";
-    remotePathFile = secretFileOption "/run/secrets/ultra-media-stage-download-root";
   };
 
   arrOptions = app: root: {
@@ -210,7 +209,7 @@
         rpcUrl.secret = transmission.rpcUrlFile;
         username.secret = transmission.rpcUsernameFile;
         password.secret = transmission.rpcPasswordFile;
-        remotePath.secret = transmission.remotePathFile;
+        remotePath = mediaCfg.remoteDownloadRoot;
       };
     });
   in {
@@ -312,6 +311,11 @@
   '';
 in {
   options.myConfig.mediaManagement = {
+    remoteDownloadRoot = mkOption {
+      type = types.str;
+      default = "/home/funkymonkeymonk/downloads/transmission";
+      description = "Absolute seedbox download root used by Transmission and Arr path mappings.";
+    };
     radarr = mkOption {
       type = types.submodule {options = arrOptions "radarr" "/srv/media/movies";};
       default = {};
@@ -344,6 +348,14 @@ in {
   };
 
   config = {
+    assertions = [
+      {
+        assertion =
+          lib.hasPrefix "/" mediaCfg.remoteDownloadRoot
+          && !(builtins.elem ".." (lib.splitString "/" mediaCfg.remoteDownloadRoot));
+        message = "myConfig.mediaManagement.remoteDownloadRoot must be an absolute path without parent traversal";
+      }
+    ];
     myConfig.onepassword.secrets = mediaAuthSecrets // {mylar3ApiKey = mylarApiKeySecret;};
     services.onepassword-secrets.enable = true;
 

@@ -106,7 +106,7 @@
         ${assertEqual "Arr apps keep their direct Ultra Transmission integrations" [true true true] (map (app: configuredDrlight.myConfig.mediaManagement.${app}.transmission.enable) ["radarr" "sonarr" "lidarr"])}
         ${assertEqual "Arr apps retain the existing local staging root" [arrStagingRoot arrStagingRoot arrStagingRoot] (map (app: configuredDrlight.myConfig.mediaManagement.${app}.transmission.localPath) ["radarr" "sonarr" "lidarr"])}
         ${assertEqual "Arr apps retain the existing Ultra RPC endpoint file" ["/run/secrets/ultra-media-stage-rpc-url" "/run/secrets/ultra-media-stage-rpc-url" "/run/secrets/ultra-media-stage-rpc-url"] (map (app: configuredDrlight.myConfig.mediaManagement.${app}.transmission.rpcUrlFile) ["radarr" "sonarr" "lidarr"])}
-        ${assertEqual "Arr apps retain the existing Ultra download-root file" ["/run/secrets/ultra-media-stage-download-root" "/run/secrets/ultra-media-stage-download-root" "/run/secrets/ultra-media-stage-download-root"] (map (app: configuredDrlight.myConfig.mediaManagement.${app}.transmission.remotePathFile) ["radarr" "sonarr" "lidarr"])}
+        ${assertEqual "Arr apps share the declared Ultra download root" "/home/funkymonkeymonk/downloads/transmission" configuredDrlight.myConfig.mediaManagement.remoteDownloadRoot}
 
         ${lib.optionalString (envScript != null) ''
           set -eu

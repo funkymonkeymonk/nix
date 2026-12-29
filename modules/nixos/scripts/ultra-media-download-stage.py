@@ -1603,7 +1603,7 @@ def _stage_from_runtime_files_locked(
 ) -> dict[str, int]:
     try:
         rpc_url = _read_secret_file(secret_paths["rpc_url"])
-        download_root = _read_secret_file(secret_paths["download_root"])
+        download_root = secret_paths["download_root"]
         host = _read_secret_file(secret_paths["ssh_host"])
         ssh_username = _read_secret_file(secret_paths["ssh_username"])
         known_hosts = _read_known_hosts_file(secret_paths["known_hosts"])

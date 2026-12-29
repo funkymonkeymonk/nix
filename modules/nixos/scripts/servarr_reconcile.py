@@ -54,7 +54,7 @@ def transmission_fields(config: dict[str, Any]) -> tuple[dict[str, Any], str]:
     if url_base:
         fields["urlBase"] = url_base
 
-    remote_path = expand_runtime_secrets(config["remotePath"])
+    remote_path = config["remotePath"]
     if not isinstance(remote_path, str) or not remote_path.startswith("/"):
         raise ReconciliationError("Transmission completed-download path must be absolute")
     return fields, remote_path
