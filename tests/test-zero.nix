@@ -240,24 +240,28 @@ in {
       touch $out
     '';
 
-  # Test: zero should have hardware-specific packages for connected peripherals
-  # Corsair H100i RGB PRO XT AIO (liquidctl), Razer Naga Trinity (openrazer + polychromatic),
-  # IT8297 RGB controller (openrgb), NVMe drives (nvme-cli + smartmontools), AMD GPU
+  # Test: zero should have hardware-specific packages for connected peripherals.
+  # Razer Naga Trinity (openrazer + polychromatic), IT8297 RGB controller (openrgb),
+  # NVMe drives (nvme-cli + smartmontools), sensor readings (lm_sensors), AMD GPU
   # diagnostics (amdgpu_top + libva-utils + vulkan-tools), C920 webcam (v4l-utils),
-  # and general hardware debug tools (pciutils + usbutils)
+  # and general hardware debug tools (pciutils + usbutils).
   zeroHardwarePackagesTest = let
     expectedPackages = [
-      "liquidctl"
       "openrgb"
       "polychromatic"
       "nvme-cli"
       "smartmontools"
+      "lm_sensors"
       "v4l-utils"
       "amdgpu_top"
       "libva-utils"
       "vulkan-tools"
       "pciutils"
       "usbutils"
+    ];
+    unexpectedPackageLines = [
+      "    liquidctl #"
+      "    liquidctl\n"
     ];
     checkPkg = pkg:
       assertContainsStr "has ${pkg}" pkg zeroConfigText;
@@ -268,6 +272,8 @@ in {
       echo "=== Testing Zero hardware packages ==="
 
       ${lib.concatMapStringsSep "\n" checkPkg expectedPackages}
+      ${lib.concatMapStringsSep "\n" (line: assertNotContainsStr "does not have liquidctl package" line zeroConfigText) unexpectedPackageLines}
+      ${assertContainsStr "nvme uaccess udev rule" ''TAG+="uaccess"'' zeroConfigText}
       ${assertContainsStr "openrazer block" "hardware.openrazer = {" zeroConfigText}
       ${assertContainsStr "openrazer enabled" "enable = true" zeroConfigText}
       ${assertContainsStr "openrazer users" ''"monkey"'' zeroConfigText}
