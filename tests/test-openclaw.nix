@@ -9,6 +9,8 @@
   openclaw = lydia.home-manager.users.monkey.programs.openclaw;
   gateway = openclaw.config.gateway;
   token = gateway.auth.token;
+  mcp = openclaw.config.mcp or {};
+  mcpServers = mcp.servers or {};
   secret = lydia.services.onepassword-secrets.secrets.openclawGatewayToken;
   gatewayAgent =
     lydia.home-manager.users.monkey.launchd.agents."com.steipete.openclaw.gateway"
@@ -48,6 +50,30 @@
   tailscaleEnabledValid =
     lydia.myConfig.tailscale.enable
     && (lydia.myConfig.tailscale.serve or {}) == {};
+
+  todoist = mcpServers.todoist or {};
+  homeassistant = mcpServers.homeassistant or {};
+
+  mcpServersValid =
+    todoist.url
+    == "https://ai.todoist.net/mcp"
+    && todoist.transport == "streamable-http"
+    && todoist.enabled == true
+    && todoist.auth == "oauth"
+    && homeassistant.url == "https://twcx58h21p9f5s96yhlrnp4tt9b7y0l1.ui.nabu.casa/api/mcp"
+    && homeassistant.transport == "streamable-http"
+    && homeassistant.enabled == true
+    && homeassistant.auth == "oauth";
+
+  # MCP servers must not store a literal credential in the config: both use
+  # OAuth, and the only secret-bearing fields (env/headers) must stay empty.
+  mcpNoLiteralCredentials = let
+    hasLiteral = server:
+      (server.env or {}) != {} || (server.headers or {}) != {};
+  in
+    mcpServersValid
+    && !(hasLiteral todoist)
+    && !(hasLiteral homeassistant);
 in {
   openclawLydiaDarwin =
     pkgs.runCommand "test-openclaw-lydia-darwin" {}
@@ -82,6 +108,26 @@ in {
         echo "FAIL: Lydia Tailscale must be enabled for tailnet exposure"
         echo "  enable=${lib.boolToString lydia.myConfig.tailscale.enable} tags=${builtins.toJSON lydia.myConfig.tailscale.authKeyTags}"
         echo "  serveMappings=${builtins.toJSON (lydia.myConfig.tailscale.serve or {})}"
+        exit 1
+      fi
+
+      if ${lib.boolToString mcpServersValid}; then
+        echo "  MCP servers are registered for Todoist and Home Assistant over OAuth: OK"
+      else
+        echo "FAIL: OpenClaw must expose the Todoist and Home Assistant MCP servers"
+        echo "  todoistUrl=${toString (todoist.url or "")} auth=${toString (todoist.auth or "")}"
+        echo "  homeassistantUrl=${toString (homeassistant.url or "")} auth=${toString (homeassistant.auth or "")}"
+        exit 1
+      fi
+
+      if ${lib.boolToString mcpNoLiteralCredentials}; then
+        echo "  MCP server entries carry no literal credentials: OK"
+      else
+        echo "FAIL: MCP server entries must not store literal API tokens in config"
+        echo "  todoistEnv=${builtins.toJSON (todoist.env or {})}"
+        echo "  todoistHeaders=${builtins.toJSON (todoist.headers or {})}"
+        echo "  homeassistantEnv=${builtins.toJSON (homeassistant.env or {})}"
+        echo "  homeassistantHeaders=${builtins.toJSON (homeassistant.headers or {})}"
         exit 1
       fi
 

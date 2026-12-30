@@ -89,6 +89,26 @@
           };
         };
 
+        # MCP servers give the agents Todoist and Home Assistant tools.
+        # Both are hosted OAuth servers; sign in on Lydia with
+        # `openclaw mcp login todoist` / `openclaw mcp login homeassistant`.
+        mcp = {
+          servers = {
+            todoist = {
+              url = "https://ai.todoist.net/mcp";
+              transport = "streamable-http";
+              enabled = true;
+              auth = "oauth";
+            };
+            homeassistant = {
+              url = "https://twcx58h21p9f5s96yhlrnp4tt9b7y0l1.ui.nabu.casa/api/mcp";
+              transport = "streamable-http";
+              enabled = true;
+              auth = "oauth";
+            };
+          };
+        };
+
         # Agent configuration
         agents = {
           defaults = {
