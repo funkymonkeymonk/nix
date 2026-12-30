@@ -125,10 +125,11 @@
 
         # Gateway configuration
         gateway = {
-          # Bind to loopback only; Tailscale Serve exposes it on the tailnet
-          bind = "loopback";
+          # Bind to the LAN so plain HTTP clients on the local network can
+          # reach the gateway; token auth still required.
+          bind = "lan";
 
-          # Tailscale Serve exposure for tailnet-only HTTPS access
+          # Tailscale Serve exposure for tailnet HTTPS access
           tailscale = {
             mode = "serve";
           };

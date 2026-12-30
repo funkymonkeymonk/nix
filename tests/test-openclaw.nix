@@ -19,7 +19,7 @@
   gatewayConfigValid =
     openclaw.enable
     && !openclaw.installApp
-    && gateway.bind == "loopback"
+    && gateway.bind == "lan"
     && gateway.tailscale.mode == "serve"
     && gateway.auth.mode == "token"
     && token.source == "env"
@@ -81,9 +81,9 @@ in {
       echo "=== Checking Lydia's Nix-managed OpenClaw gateway ==="
 
       if ${lib.boolToString gatewayConfigValid}; then
-        echo "  gateway binds loopback, tailscale serve is on, and uses an env-backed token: OK"
+        echo "  gateway binds LAN, tailscale serve is on, and uses an env-backed token: OK"
       else
-        echo "FAIL: OpenClaw gateway config must be loopback + tailscale serve + env token + control UI allowlist"
+        echo "FAIL: OpenClaw gateway config must be LAN + tailscale serve + env token + control UI allowlist"
         echo "  enable=${lib.boolToString openclaw.enable} installApp=${lib.boolToString openclaw.installApp}"
         echo "  bind=${toString gateway.bind} serveMode=${toString gateway.tailscale.mode} authMode=${toString gateway.auth.mode}"
         echo "  tokenSource=${toString token.source} tokenId=${toString token.id}"
