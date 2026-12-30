@@ -83,7 +83,7 @@
     provider.api
     == "openai-completions"
     && provider.baseUrl == "http://megamanx:8081/v1"
-    && provider.auth == "none"
+    && provider.apiKey == "/var/run/bifrost-openclaw-api-key"
     && (builtins.length provider.models or []) == 2
     && (builtins.head provider.models or {}).id == "qwen4-35b-a3b"
     && (builtins.head provider.models or {}).name == "Qwen4 35B A3B"
@@ -149,11 +149,10 @@ in {
       fi
 
       if ${lib.boolToString modelConfigValid}; then
-        echo "  local-bifrost provider declares Qwen4 and Jev models: OK"
+        echo "  local-bifrost provider declares Qwen4 and Jev models with file-backed API key: OK"
       else
         echo "FAIL: local-bifrost provider must declare qwen4-35b-a3b and jev-1.13 models"
-        echo "  api=${toString provider.api} baseUrl=${toString provider.baseUrl}"
-        echo "  auth=${toString provider.auth} models=${builtins.toJSON (provider.models or [])}"
+        echo "  api=${toString provider.api} baseUrl=${toString provider.baseUrl} apiKey=${toString provider.apiKey}"
         echo "  defaultModel=${toString agentDefaults.model}"
         echo "  decisionModel=${toString agentDefaults.decisionModel}"
         exit 1
