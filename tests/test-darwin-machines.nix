@@ -310,16 +310,17 @@
           && (lydia.myConfig.tailscale.serve or {}) == {}
           && openclaw.enable
           && !openclaw.installApp
-          && openclaw.config.gateway.bind == "loopback"
-          && openclaw.config.gateway.tailscale.mode == "serve"
+          && openclaw.config.gateway.bind == "lan"
+          && openclaw.config.gateway.tailscale.mode == "off"
           && openclaw.config.gateway.auth.mode == "token"
           && openclaw.config.gateway.auth.token.source == "env"
           && openclaw.config.gateway.auth.token.id == "OPENCLAW_GATEWAY_TOKEN"
           && openclaw.config.gateway.controlUi.allowedOrigins
           == [
-            "https://lydia.home.buildingbananas.com:18789"
-            "https://localhost:18789"
-            "https://127.0.0.1:18789"
+            "http://lydia.home.buildingbananas.com:18789"
+            "http://192.168.1.62:18789"
+            "http://localhost:18789"
+            "http://127.0.0.1:18789"
           ]
           && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
           && lydia.services.onepassword-secrets.enable
@@ -330,9 +331,9 @@
           && secret.group == "staff"
           && secret.services == ["com.steipete.openclaw.gateway"]
         then ""
-        else ''echo "FAIL: Lydia must expose the OpenClaw gateway over the tailnet with Tailscale Serve"; exit 1''
+        else ''echo "FAIL: Lydia must expose the OpenClaw gateway on the LAN"; exit 1''
     }
-    echo "  Lydia OpenClaw gateway and tailnet-only exposure: ✓"
+    echo "  Lydia OpenClaw gateway and LAN exposure: ✓"
 
     ${
       let

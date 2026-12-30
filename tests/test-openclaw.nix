@@ -19,17 +19,18 @@
   gatewayConfigValid =
     openclaw.enable
     && !openclaw.installApp
-    && gateway.bind == "loopback"
-    && gateway.tailscale.mode == "serve"
+    && gateway.bind == "lan"
+    && gateway.tailscale.mode == "off"
     && gateway.auth.mode == "token"
     && token.source == "env"
     && token.provider == "default"
     && token.id == "OPENCLAW_GATEWAY_TOKEN"
     && gateway.controlUi.allowedOrigins
     == [
-      "https://lydia.home.buildingbananas.com:18789"
-      "https://localhost:18789"
-      "https://127.0.0.1:18789"
+      "http://lydia.home.buildingbananas.com:18789"
+      "http://192.168.1.62:18789"
+      "http://localhost:18789"
+      "http://127.0.0.1:18789"
     ]
     && openclaw.environment.OPENCLAW_GATEWAY_TOKEN == "/var/run/openclaw-gateway-token"
     && lib.hasInfix "openclaw" openclaw.package.name

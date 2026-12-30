@@ -150,21 +150,22 @@
     megamanxServeMapping
     == {}
     && !(megamanxConfig.launchd.daemons ? tailscale-serve-bifrost);
-  # Lydia exposes the OpenClaw gateway on the tailnet via OpenClaw's native
-  # Tailscale Serve, binding the gateway to loopback and serving HTTPS.
+  # Lydia exposes the OpenClaw gateway on the LAN via direct HTTP, binding the
+  # gateway to all interfaces (0.0.0.0) and disabling Tailscale Serve.
   lydiaConfig = self.darwinConfigurations.Lydia.config;
   lydiaOpenclaw = lydiaConfig.home-manager.users.monkey.programs.openclaw;
   lydiaTailscaleValid =
     lydiaConfig.myConfig.tailscale.enable
     && (lydiaConfig.myConfig.tailscale.serve or {}) == {}
     && !(builtins.hasAttr "tailscale-serve-openclaw" lydiaConfig.launchd.daemons)
-    && lydiaOpenclaw.config.gateway.bind == "loopback"
-    && lydiaOpenclaw.config.gateway.tailscale.mode == "serve"
+    && lydiaOpenclaw.config.gateway.bind == "lan"
+    && lydiaOpenclaw.config.gateway.tailscale.mode == "off"
     && lydiaOpenclaw.config.gateway.controlUi.allowedOrigins
     == [
-      "https://lydia.home.buildingbananas.com:18789"
-      "https://localhost:18789"
-      "https://127.0.0.1:18789"
+      "http://lydia.home.buildingbananas.com:18789"
+      "http://192.168.1.62:18789"
+      "http://localhost:18789"
+      "http://127.0.0.1:18789"
     ];
 
   megamanxBifrostAuth = megamanxConfig.myConfig.bifrost.auth;

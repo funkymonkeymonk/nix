@@ -139,12 +139,12 @@
 
         # Gateway configuration
         gateway = {
-          # Bind to loopback for Tailscale Serve (required when tailscale.mode=serve)
-          bind = "loopback";
+          # Bind to all interfaces for LAN access
+          bind = "lan";
 
-          # Tailscale Serve exposure for tailnet HTTPS access
+          # Disable Tailscale Serve to allow direct LAN access
           tailscale = {
-            mode = "serve";
+            mode = "off";
           };
 
           # Token authentication via env var pointing to the secret file
@@ -157,12 +157,13 @@
             };
           };
 
-          # Allow the Control UI to be reached from the tailnet hostname
+          # Allow the Control UI to be reached from LAN and tailnet
           controlUi = {
             allowedOrigins = [
-              "https://lydia.home.buildingbananas.com:18789"
-              "https://localhost:18789"
-              "https://127.0.0.1:18789"
+              "http://lydia.home.buildingbananas.com:18789"
+              "http://192.168.1.62:18789"
+              "http://localhost:18789"
+              "http://127.0.0.1:18789"
             ];
           };
         };
