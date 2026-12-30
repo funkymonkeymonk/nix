@@ -87,8 +87,8 @@
     && (builtins.length provider.models or []) == 2
     && (builtins.head provider.models or {}).id == "qwen4-35b-a3b"
     && (builtins.head provider.models or {}).name == "Qwen4 35B A3B"
-    && (builtins.nth 1 provider.models).id == "jev-1.13"
-    && (builtins.nth 1 provider.models).name == "Jev 1.13"
+    && (builtins.elemAt provider.models 1).id == "jev-1.13"
+    && (builtins.elemAt provider.models 1).name == "Jev 1.13"
     && agentDefaults.model == "local-bifrost/qwen4-35b-a3b"
     && agentDefaults.decisionModel == "local-bifrost/jev-1.13";
 in {
