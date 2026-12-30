@@ -117,9 +117,9 @@
           && builtins.hasAttr metadataExtension megamanx.home-manager.users.monkey.home.file
           && pkgs.lib.hasInfix "http://127.0.0.1:8081/v1" megamanx.home-manager.users.monkey.home.file.${discoveryExtension}.text
           && pkgs.lib.hasInfix "model-metadata.mjs" megamanx.home-manager.users.monkey.home.file.${discoveryExtension}.text
-          && !lydia.myConfig.tailscale.enable
+          && lydia.myConfig.tailscale.enable
           && !(wweaver.myConfig.tailscale.enable or false)
-          && lydia.myConfig.pi.models.bifrost.baseUrl == "http://127.0.0.1:8080/v1"
+          && lydia.myConfig.pi.models.bifrost.baseUrl == "http://megamanx:8081/v1"
           && !(pkgs.lib.hasInfix "megamanx" wweaver.myConfig.pi.models.bifrost.baseUrl)
         then ""
         else ''echo "FAIL: Pi Bifrost should follow tailnet membership while preserving providers and discovery"; exit 1''
