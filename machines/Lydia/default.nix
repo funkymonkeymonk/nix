@@ -139,9 +139,8 @@
 
         # Gateway configuration
         gateway = {
-          # Bind to the LAN so plain HTTP clients on the local network can
-          # reach the gateway; token auth still required.
-          bind = "lan";
+          # Bind to loopback for Tailscale Serve (required when tailscale.mode=serve)
+          bind = "loopback";
 
           # Tailscale Serve exposure for tailnet HTTPS access
           tailscale = {

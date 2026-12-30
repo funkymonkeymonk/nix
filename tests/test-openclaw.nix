@@ -19,7 +19,7 @@
   gatewayConfigValid =
     openclaw.enable
     && !openclaw.installApp
-    && gateway.bind == "lan"
+    && gateway.bind == "loopback"
     && gateway.tailscale.mode == "serve"
     && gateway.auth.mode == "token"
     && token.source == "env"
