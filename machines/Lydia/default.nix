@@ -70,12 +70,13 @@
         # Model provider: Local Bifrost on MegamanX.
         # Bifrost is a custom (non-bundled) provider, so OpenClaw requires it
         # to declare its models explicitly. Each entry needs an `id` and `name`.
+        # API key is sourced from 1Password Opnix vault via file secret.
         models = {
           providers = {
             local-bifrost = {
               api = "openai-completions";
               baseUrl = "http://megamanx:8081/v1";
-              auth = "none";
+              apiKey = "/var/run/bifrost-openclaw-api-key";
               models = [
                 {
                   id = "qwen4-35b-a3b";
@@ -171,16 +172,26 @@
     };
   };
 
-  # Enable onepassword-secrets service to fetch the gateway token
+  # Enable onepassword-secrets service to fetch gateway token and Bifrost API key
   services.onepassword-secrets = {
     enable = true;
-    secrets.openclawGatewayToken = {
-      reference = "op://Opnix/OpenClaw Gateway Token/credential";
-      path = "/var/run/openclaw-gateway-token";
-      mode = "0400";
-      owner = "monkey";
-      group = "staff";
-      services = ["com.steipete.openclaw.gateway"];
+    secrets = {
+      openclawGatewayToken = {
+        reference = "op://Opnix/OpenClaw Gateway Token/credential";
+        path = "/var/run/openclaw-gateway-token";
+        mode = "0400";
+        owner = "monkey";
+        group = "staff";
+        services = ["com.steipete.openclaw.gateway"];
+      };
+      bifrostApiKey = {
+        reference = "op://Opnix/Bifrost Openclaw/credential";
+        path = "/var/run/bifrost-openclaw-api-key";
+        mode = "0400";
+        owner = "monkey";
+        group = "staff";
+        services = ["com.steipete.openclaw.gateway"];
+      };
     };
   };
 }
