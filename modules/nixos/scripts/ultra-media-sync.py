@@ -24,7 +24,6 @@ _CLEANUP_OPERATION_FAILURE_REASONS = {
 _REASON_CODES = {
     "credential_unavailable",
     "download_root_malformed",
-    "download_root_missing",
     "download_mapping_ambiguous",
     "download_mapping_malformed",
     "download_mappings_missing",

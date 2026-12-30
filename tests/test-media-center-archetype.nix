@@ -244,7 +244,6 @@
         "ultraMediaStageKnownHosts"
         "ultraMediaStageKey"
         "ultraMediaStageRpcUrl"
-        "ultraMediaStageDownloadRoot"
         "ultraMediaStageRpcUsername"
         "ultraMediaStageRpcPassword"
       ];
@@ -257,7 +256,6 @@
       ];
       ultraStageSharedSecretNames = [
         "ultraMediaStageRpcUrl"
-        "ultraMediaStageDownloadRoot"
         "ultraMediaStageRpcUsername"
         "ultraMediaStageRpcPassword"
       ];
@@ -269,7 +267,6 @@
         "Ultra Media Sync Config/knownHosts"
         "Ultra Media Sync Key/private key"
         "Ultra Media Sync Config/rpcUrl"
-        "Ultra Media Sync Config/completedDownloadsRoot"
         "Ultra - Transmission/username"
         "Ultra - Transmission/password"
       ];
@@ -532,6 +529,16 @@
         fi
 
         ${checkTrue "Drlight selects the media-management module" (hasModule "/modules/nixos/media-management.nix" drlightMachine)}
+        ${checkTrue "Arr import workers do not use private user namespaces that prevent cross-owner hardlinks" (lib.all (app: (drlight.systemd.services.${app}.serviceConfig.PrivateUsers or true) == false) ["radarr" "sonarr" "lidarr"])}
+        ${checkTrue "unrelated Bazarr service retains its private user namespace" (drlight.systemd.services.bazarr.serviceConfig.PrivateUsers or false)}
+        ${lib.concatMapStringsSep "\n" (app: ''
+          if ${pkgs.jq}/bin/jq -e '.transmission.remotePath == "/home/funkymonkeymonk/downloads/transmission"' ${lib.escapeShellArg (arrReconcileConfigPath drlight app)} >/dev/null; then
+            echo "  ${app} reconcile config uses the declared seedbox download root: OK"
+          else
+            echo "FAIL: ${app} reconcile config does not use the declared seedbox download root"
+            failures=1
+          fi
+        '') ["radarr" "sonarr" "lidarr"]}
         ${lib.concatMapStringsSep "\n" (app: ''
             ${checkTrue "${app.name} is enabled on Drlight" (drlight.services.${app.name}.enable or false)}
             ${checkTrue "${app.name} runs in the shared media group" ((mediaManagementServiceConfig "${app.name}").Group or null == "users")}
@@ -597,6 +604,7 @@
         ${checkTrue "Sonarr reconciles its local library root" (builtins.elem "/srv/media/shows" (((drlight.myConfig.mediaManagement or {}).sonarr or {}).rootFolders or []))}
         ${checkTrue "Lidarr reconciles its local library root" (builtins.elem "/srv/media/music" (((drlight.myConfig.mediaManagement or {}).lidarr or {}).rootFolders or []))}
         ${checkTrue "Arr clients map seedbox downloads to local staging" (lib.all (app: (((((drlight.myConfig.mediaManagement or {}).${app} or {}).transmission or {}).localPath or null) == "/srv/media/.arr-staging")) ["radarr" "sonarr" "lidarr"])}
+        ${checkEqual "Arr mappings use the declared seedbox download root" "/home/funkymonkeymonk/downloads/transmission" drlight.myConfig.mediaManagement.remoteDownloadRoot}
         ${checkFalse "Bazarr does not activate source-disabled Arr sync integrations by default" (drlight.myConfig.mediaManagement.bazarr.useSonarr || drlight.myConfig.mediaManagement.bazarr.useRadarr)}
         ${checkTrue "Mylar3's declarative settings use the local comic root" ((drlight.services.mylar3.settings.General.DESTINATION_DIR or null) == "/srv/media/comics")}
         ${checkTrue "Mylar3 keeps media organization behavior from the seedbox config" (drlight.services.mylar3.settings.General.CREATE_FOLDERS && !drlight.services.mylar3.settings.General.MOVE_FILES && !drlight.services.mylar3.settings.General.RENAME_FILES)}
@@ -916,7 +924,8 @@
            ${checkFalse "disabling remote-disk monitoring removes the metrics-directory unit" (drlightWithSpaceGuardWithoutRemoteDisk.systemd.services ? ultra-media-metrics-directory)}
             ${checkTrue "the unified worker publishes live per-torrent Prometheus metrics" (lib.hasInfix "--metrics-path /run/ultra-media-metrics/ultra-media-sync.prom" ultraDownloadStageCommand && lib.hasInfix "render_stage_metrics" ultraSyncStagingSource && lib.hasInfix "write_stage_metrics_atomic" ultraSyncStagingSource)}
              ${checkTrue "per-torrent metrics include Arr import and Jellyfin status" (lib.hasInfix "ultra_media_sync_torrent_imported" ultraSyncStagingSource && lib.hasInfix "ultra_media_sync_torrent_jellyfin" ultraSyncStagingSource && lib.hasInfix "normalize_title" mediaLibraryStatusSource)}
-            ${checkTrue "Drlight passes media API credentials to the sync exporter" (lib.hasInfix "--radarr-api-key-file" ultraDownloadStageCommand && lib.hasInfix "--jellyfin-username-file" ultraDownloadStageCommand && lib.hasInfix "media-auth-jellyfin" (builtins.concatStringsSep " " (ultraDownloadStageServiceConfig.SupplementaryGroups or [])))}
+           ${checkTrue "Drlight passes media API credentials to the sync exporter" (lib.hasInfix "--radarr-api-key-file" ultraDownloadStageCommand && lib.hasInfix "--jellyfin-username-file" ultraDownloadStageCommand && lib.hasInfix "media-auth-jellyfin" (builtins.concatStringsSep " " (ultraDownloadStageServiceConfig.SupplementaryGroups or [])))}
+           ${checkTrue "stage worker receives the shared Nix-declared seedbox download root" (lib.hasInfix "--download-root /home/funkymonkeymonk/downloads/transmission" ultraDownloadStageCommand)}
            ${checkTrue "Prometheus alerts when Ultra storage exceeds 3 TB" (lib.hasInfix "UltraSeedboxStorageHigh" ultraPrometheusRules && lib.hasInfix "3000000000000" ultraPrometheusRules)}
            ${checkTrue "Prometheus alerts if Ultra storage telemetry is unavailable" (lib.hasInfix "UltraSeedboxStorageTelemetryUnavailable" ultraPrometheusRules)}
            ${checkEqual "the unified worker is an exec service under the Ultra sync account" ["exec" "ultra-sync" "users"] [(ultraDownloadStageServiceConfig.Type or null) (ultraDownloadStageServiceConfig.User or null) (ultraDownloadStageServiceConfig.Group or null)]}
@@ -930,7 +939,7 @@
            ${checkTrue "the worker writes only to staging, runtime/state, and optional metrics paths" (builtins.all (path: builtins.elem path (ultraDownloadStageServiceConfig.ReadWritePaths or [])) ["/srv/media/.arr-staging" "/run/ultra-media"])}
            ${checkTrue "the worker waits for ZFS, media roots, and Opnix secrets" (builtins.all (unit: builtins.elem unit (ultraDownloadStageService.after or [])) ["zfs-mount.service" "media-management-roots.service" "opnix-secrets.service"] && builtins.all (unit: builtins.elem unit (ultraDownloadStageService.requires or [])) ["zfs-mount.service" "media-management-roots.service" "opnix-secrets.service"])}
            ${checkTrue "the unified worker uses the writable runtime directory for temporary files" ((ultraDownloadStageEnvironment.TMPDIR or null) == "/run/ultra-media" && lib.hasInfix "--rsync" ultraDownloadStageCommand)}
-           ${checkTrue "stage runtime validates individually supplied RPC URL and completed-download root fields" (lib.hasInfix "rpc_url" ultraSyncStagingSource && lib.hasInfix "download_root" ultraSyncStagingSource && lib.hasInfix "normalize_download_root" ultraSyncStagingSource)}
+            ${checkTrue "stage runtime validates the declared download root alongside RPC settings" (lib.hasInfix "rpc_url" ultraSyncStagingSource && lib.hasInfix "download_root" ultraSyncStagingSource && lib.hasInfix "normalize_download_root" ultraSyncStagingSource)}
            ${checkTrue "the retention policy evaluator remains available separately from staging" (lib.hasInfix "evaluate_retention" ultraSyncPolicySource)}
            ${checkTrue "stage runtime reports aggregate counters only" (lib.hasInfix "staging " ultraSyncStagingSource && lib.hasInfix "reason=" ultraSyncStagingSource)}
            ${checkFalse "stage rsync never deletes seedbox or local files" (lib.hasInfix "--delete" ultraSyncStagingSource || lib.hasInfix "--remove-source-files" ultraSyncStagingSource)}
@@ -947,8 +956,8 @@
            ${checkEqual "stage uses the minimal Opnix field contract" ultraStageExpectedReferences (map (secret: secret.reference or null) ultraStageSecrets)}
            ${checkTrue "SSH staging secrets remain private to the stage account" (builtins.all (secret: (secret.owner or null) == "ultra-sync" && (secret.group or null) == "users" && (secret.mode or null) == "0400") ultraStagePrivateSecrets)}
            ${checkTrue "Opnix keeps SSH staging secrets private to the stage account" (builtins.all (secret: (secret.owner or null) == "ultra-sync" && (secret.group or null) == "users" && (secret.mode or null) == "0400") opnixUltraStagePrivateSecrets)}
-           ${checkTrue "Transmission and completed-path secrets are readable only by the media secrets group" (builtins.all (secret: (secret.owner or null) == "root" && (secret.group or null) == "media-management-secrets" && (secret.mode or null) == "0440") ultraStageSharedSecrets)}
-           ${checkTrue "Opnix materializes shared RPC values with restricted media-group permissions" (builtins.all (secret: (secret.owner or null) == "root" && (secret.group or null) == "media-management-secrets" && (secret.mode or null) == "0440") opnixUltraStageSharedSecrets)}
+            ${checkTrue "Transmission credentials are readable only by the media secrets group" (builtins.all (secret: (secret.owner or null) == "root" && (secret.group or null) == "media-management-secrets" && (secret.mode or null) == "0440") ultraStageSharedSecrets)}
+            ${checkTrue "Opnix materializes shared RPC credentials with restricted media-group permissions" (builtins.all (secret: (secret.owner or null) == "root" && (secret.group or null) == "media-management-secrets" && (secret.mode or null) == "0440") opnixUltraStageSharedSecrets)}
            ${checkTrue "stage and Arr reconcilers receive the dedicated media secrets group" (builtins.elem "media-management-secrets" (ultraDownloadStageServiceConfig.SupplementaryGroups or []) && builtins.all (app: builtins.elem "media-management-secrets" ((builtins.getAttr "${app}-media-config-sync" drlight.systemd.services).serviceConfig.SupplementaryGroups or [])) ["radarr" "sonarr" "lidarr"] && builtins.hasAttr "media-management-secrets" drlight.users.groups)}
            ${checkTrue "staging fields use unqualified references resolved by Opnix" (builtins.all (name: let
             secret = onePasswordSecrets.${name} or {};

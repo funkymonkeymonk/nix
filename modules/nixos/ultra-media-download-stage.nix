@@ -9,7 +9,7 @@
   usernamePath = "/run/secrets/ultra-media-stage-username";
   knownHostsPath = "/run/secrets/ultra-media-stage-known-hosts";
   rpcUrlPath = "/run/secrets/ultra-media-stage-rpc-url";
-  downloadRootPath = "/run/secrets/ultra-media-stage-download-root";
+  downloadRoot = config.myConfig.mediaManagement.remoteDownloadRoot;
   rpcUsernamePath = "/run/secrets/ultra-media-stage-rpc-username";
   rpcPasswordPath = "/run/secrets/ultra-media-stage-rpc-password";
   stagingRoot = "/srv/media/.arr-staging";
@@ -188,7 +188,6 @@ in {
     ultraMediaStageKnownHosts = mkSecret "Ultra Media Sync Config/knownHosts" knownHostsPath;
     ultraMediaStageKey = mkSecret "Ultra Media Sync Key/private key" keyPath;
     ultraMediaStageRpcUrl = mkSharedSecret "Ultra Media Sync Config/rpcUrl" rpcUrlPath;
-    ultraMediaStageDownloadRoot = mkSharedSecret "Ultra Media Sync Config/completedDownloadsRoot" downloadRootPath;
     ultraMediaStageRpcUsername = mkSharedSecret "Ultra - Transmission/username" rpcUsernamePath;
     ultraMediaStageRpcPassword = mkSharedSecret "Ultra - Transmission/password" rpcPasswordPath;
   };
@@ -225,7 +224,7 @@ in {
       export PYTHONPATH=${./scripts}
       exec ${pkgs.python3}/bin/python ${./scripts/ultra-media-sync.py} \
         --rpc-url ${lib.escapeShellArg rpcUrlPath} \
-        --download-root ${lib.escapeShellArg downloadRootPath} \
+        --download-root ${lib.escapeShellArg downloadRoot} \
         --ssh-host ${lib.escapeShellArg hostPath} \
         --ssh-username ${lib.escapeShellArg usernamePath} \
         --ssh-port ${toString sshPort} \

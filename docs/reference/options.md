@@ -267,42 +267,48 @@ or changing a `myConfig.*` option.
 | `lidarr` | submodule | `{ }` | — |
 | `lidarr.adminAuth` | submodule | `{ }` | Runtime-only administrator credentials reconciled through the local Arr API. |
 | `lidarr.adminAuth.enable` | boolean | `false` | Whether to enable declarative lidarr Forms-auth credentials. |
-| `lidarr.adminAuth.passwordFile` | string | `"/run/secrets/lidarr-admin-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `lidarr.adminAuth.usernameFile` | string | `"/run/secrets/lidarr-admin-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `lidarr.adminAuth.passwordFile` | string | `"/run/secrets/lidarr-admin-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `lidarr.adminAuth.usernameFile` | string | `"/run/secrets/lidarr-admin-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
 | `lidarr.rootFolders` | list of string | `[ "/srv/media/music" ]` | Local application library roots managed through the app API. |
 | `lidarr.transmission` | submodule | `{ }` | — |
 | `lidarr.transmission.enable` | boolean | `false` | Whether to enable managed remote Transmission client for lidarr. |
 | `lidarr.transmission.localPath` | string | `"/srv/media/.arr-staging"` | Local path where the download staging job materializes completed data. |
-| `lidarr.transmission.remotePathFile` | string | `"/run/secrets/ultra-media-stage-download-root"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `lidarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `lidarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `lidarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `lidarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `lidarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `lidarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
 | `radarr` | submodule | `{ }` | — |
 | `radarr.adminAuth` | submodule | `{ }` | Runtime-only administrator credentials reconciled through the local Arr API. |
 | `radarr.adminAuth.enable` | boolean | `false` | Whether to enable declarative radarr Forms-auth credentials. |
-| `radarr.adminAuth.passwordFile` | string | `"/run/secrets/radarr-admin-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `radarr.adminAuth.usernameFile` | string | `"/run/secrets/radarr-admin-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `radarr.adminAuth.passwordFile` | string | `"/run/secrets/radarr-admin-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `radarr.adminAuth.usernameFile` | string | `"/run/secrets/radarr-admin-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
 | `radarr.rootFolders` | list of string | `[ "/srv/media/movies" ]` | Local application library roots managed through the app API. |
 | `radarr.transmission` | submodule | `{ }` | — |
 | `radarr.transmission.enable` | boolean | `false` | Whether to enable managed remote Transmission client for radarr. |
 | `radarr.transmission.localPath` | string | `"/srv/media/.arr-staging"` | Local path where the download staging job materializes completed data. |
-| `radarr.transmission.remotePathFile` | string | `"/run/secrets/ultra-media-stage-download-root"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `radarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `radarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `radarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `radarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `radarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `radarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `recyclarr` | submodule | `{ }` | — |
+| `recyclarr.configFile` | null or absolute path | `null` | Path to a Recyclarr YAML configuration file. See the [official configuration reference](https://recyclarr.dev/reference/configuration/) for details. The API keys for Sonarr, Radarr, and Lidarr can be referenced using environment variables (with the string "!env_var SONARR_API_KEY"). Note: You cannot set both `configFile` and `configuration` options. |
+| `recyclarr.configuration` | null or Yaml value | `null` | Recyclarr YAML configuration as a Nix attribute set. For detailed configuration options and examples, see the [official configuration reference](https://recyclarr.dev/reference/configuration/). The API keys for Sonarr, Radarr, and Lidarr can be referenced using environment variables (with the string "!env_var SONARR_API_KEY"). Note: You cannot set both `configFile` and `configuration` options. |
+| `recyclarr.enable` | boolean | `false` | Whether to enable Recyclarr synchronization with arr applications. |
+| `recyclarr.group` | string | `"recyclarr"` | Group under which Recyclarr runs. |
+| `recyclarr.package` | package | `pkgs.recyclarr` | The Recyclarr package to use. |
+| `recyclarr.schedule` | string | `"daily"` | When to run Recyclarr in systemd calendar format (e.g., 'daily', 'hourly', '0 */6 *:00'). |
+| `recyclarr.user` | string | `"recyclarr"` | User account under which Recyclarr runs. |
+| `remoteDownloadRoot` | string | `"/home/funkymonkeymonk/downloads/transmission"` | Absolute seedbox download root used by Transmission and Arr path mappings. |
 | `sonarr` | submodule | `{ }` | — |
 | `sonarr.adminAuth` | submodule | `{ }` | Runtime-only administrator credentials reconciled through the local Arr API. |
 | `sonarr.adminAuth.enable` | boolean | `false` | Whether to enable declarative sonarr Forms-auth credentials. |
-| `sonarr.adminAuth.passwordFile` | string | `"/run/secrets/sonarr-admin-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `sonarr.adminAuth.usernameFile` | string | `"/run/secrets/sonarr-admin-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `sonarr.adminAuth.passwordFile` | string | `"/run/secrets/sonarr-admin-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `sonarr.adminAuth.usernameFile` | string | `"/run/secrets/sonarr-admin-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
 | `sonarr.rootFolders` | list of string | `[ "/srv/media/shows" ]` | Local application library roots managed through the app API. |
 | `sonarr.transmission` | submodule | `{ }` | — |
 | `sonarr.transmission.enable` | boolean | `false` | Whether to enable managed remote Transmission client for sonarr. |
 | `sonarr.transmission.localPath` | string | `"/srv/media/.arr-staging"` | Local path where the download staging job materializes completed data. |
-| `sonarr.transmission.remotePathFile` | string | `"/run/secrets/ultra-media-stage-download-root"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `sonarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `sonarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
-| `sonarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret or remote path; its contents are never evaluated by Nix. |
+| `sonarr.transmission.rpcPasswordFile` | string | `"/run/secrets/ultra-media-stage-rpc-password"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `sonarr.transmission.rpcUrlFile` | string | `"/run/secrets/ultra-media-stage-rpc-url"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
+| `sonarr.transmission.rpcUsernameFile` | string | `"/run/secrets/ultra-media-stage-rpc-username"` | Runtime file containing a secret; its contents are never evaluated by Nix. |
 
 ### myConfig.motd
 

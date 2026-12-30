@@ -15,7 +15,7 @@ Use this runbook during a separately approved maintenance window to move the exi
 - Obtain explicit authorization for this migration and its cutover. Complete a read-only preflight and privately record each source and destination application's exact installed version and a version-supported restore/upgrade path. Do not assume versions or compatibility.
 - Confirm destination services, local library roots, permissions, storage, and restore procedures are ready. The existing local library copy is complete; the legacy organized-library sync has been removed. Keep the completed-download staging timer disabled until cutover validation.
 - Keep all application backups and private migration notes encrypted or access-restricted and outside the repository and Git history. Do not record backup contents or locations, endpoints, API keys, hostnames, remote paths, tracker names, or media names in this runbook, Git, or reports.
-- Populate the required individual fields in Drlight's default **Opnix** vault before deploying a generation that references them. Do not put secret values in notes, shell history, logs, chat, or Git.
+- Populate the required credential and connection fields in Drlight's default **Opnix** vault before deploying a generation that references them. Do not put secret values in notes, shell history, logs, chat, or Git.
 - Prowlarr and FlareSolverr run on Drlight. Prowlarr uses Ultra's authenticated HTTP proxy for indexer egress. The proxy uses Basic authentication over plain HTTP; this transport risk is accepted for this setup. Keep the dedicated proxy password in Opnix, never in Git or command history, and do not expose Arr APIs publicly.
 
 **Stop if:** any installed version, compatibility result, backup method, root mapping, or private route is unknown or unsupported. Do not resolve an uncertainty by experimenting against the only source copy.
@@ -30,9 +30,8 @@ Drlight's OpNix service can read its configured default **Opnix** vault, not **H
 | `username` | SSH username for the staging key |
 | `knownHosts` | Pinned SSH known-hosts entry or entries |
 | `rpcUrl` | Full HTTPS Transmission RPC endpoint |
-| `completedDownloadsRoot` | Absolute remote root containing completed payloads |
 
-The SSH port defaults to `22` in Nix. The existing `Ultra Media Sync Key/private key` item is already in Opnix and needs no new field. The current `Ultra - Transmission` login is in Homelab, which the Opnix service cannot access. Keep the login item in Opnix with `username` and one unambiguous `password` field that the Drlight Opnix service account can resolve. Remove the duplicate custom password field if it causes ambiguous references. Do not add a Homelab-qualified reference to Nix. The local Arr apps import completed torrent payloads from staging into the library; no organized-library source mapping is used.
+The SSH port defaults to `22` in Nix. The remote download root is declared as `myConfig.mediaManagement.remoteDownloadRoot` and shared by staging and Arr mappings; do not put it in 1Password. The existing `Ultra Media Sync Key/private key` item is already in Opnix and needs no new field. The current `Ultra - Transmission` login is in Homelab, which the Opnix service cannot access. Keep the login item in Opnix with `username` and one unambiguous `password` field that the Drlight Opnix service account can resolve. Remove the duplicate custom password field if it causes ambiguous references. Do not add a Homelab-qualified reference to Nix. The local Arr apps import completed torrent payloads from staging into the library; no organized-library source mapping is used.
 
 Do not deploy until the Opnix fields and Transmission login are available to the Opnix service. After the fielded configuration has been verified, the obsolete JSON `config` field can be removed from the secure note.
 

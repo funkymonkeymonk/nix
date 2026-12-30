@@ -273,7 +273,7 @@ class ServarrReconciliationTests(unittest.TestCase):
             "rpcUrl": {"secret": write_secret(self.directory, "rpc-url", "https://seed.example:443/transmission/rpc")},
             "username": {"secret": write_secret(self.directory, "rpc-user", "rpc-user")},
             "password": {"secret": write_secret(self.directory, "rpc-password", "rpc-secret")},
-            "remotePath": {"secret": write_secret(self.directory, "remote-path", "/downloads/complete")},
+            "remotePath": "/downloads/complete",
             "localPath": "/srv/media/.arr-staging",
         }
 
@@ -1116,7 +1116,7 @@ class RuntimeApiKeyTests(unittest.TestCase):
                 "rpcUrl": {"secret": write_secret(directory, "url", "http://seed.example:9091/transmission/rpc")},
                 "username": {"secret": write_secret(directory, "user", "rpc-user")},
                 "password": {"secret": write_secret(directory, "password", "rpc-secret")},
-                "remotePath": {"secret": write_secret(directory, "remote", "/downloads")},
+                "remotePath": "/downloads",
                 "localPath": "/srv/media/.arr-staging",
             }
             with self.assertRaisesRegex(ReconciliationError, "HTTPS"):
