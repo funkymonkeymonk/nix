@@ -529,6 +529,8 @@
         fi
 
         ${checkTrue "Drlight selects the media-management module" (hasModule "/modules/nixos/media-management.nix" drlightMachine)}
+        ${checkTrue "Arr import workers do not use private user namespaces that prevent cross-owner hardlinks" (lib.all (app: (drlight.systemd.services.${app}.serviceConfig.PrivateUsers or true) == false) ["radarr" "sonarr" "lidarr"])}
+        ${checkTrue "unrelated Bazarr service retains its private user namespace" (drlight.systemd.services.bazarr.serviceConfig.PrivateUsers or false)}
         ${lib.concatMapStringsSep "\n" (app: ''
           if ${pkgs.jq}/bin/jq -e '.transmission.remotePath == "/home/funkymonkeymonk/downloads/transmission"' ${lib.escapeShellArg (arrReconcileConfigPath drlight app)} >/dev/null; then
             echo "  ${app} reconcile config uses the declared seedbox download root: OK"

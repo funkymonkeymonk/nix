@@ -191,6 +191,20 @@ in {
 
   systemd.services = lib.mkMerge [
     {
+      # Arr imports hardlink files staged by ultra-sync, whose source UID is
+      # different from the Arr service UID. PrivateUsers maps that source UID
+      # into an unmapped identity and makes Linux protected-hardlink checks
+      # reject the link, causing an unexpected full copy. Keep the remaining
+      # systemd hardening enabled while allowing cross-owner hardlinks on the
+      # shared media filesystem.
+      # NixOS provides these services with supplementary groups; its private
+      # UID namespace also breaks paths exposed by shared media directories,
+      # so disable that one hardening feature for the Arr import workers.
+      radarr.serviceConfig.PrivateUsers = lib.mkForce false;
+      sonarr.serviceConfig.PrivateUsers = lib.mkForce false;
+      lidarr.serviceConfig.PrivateUsers = lib.mkForce false;
+    }
+    {
       media-management-roots = {
         description = "Prepare Drlight Arr staging on the media ZFS dataset";
         wantedBy = ["multi-user.target"];
