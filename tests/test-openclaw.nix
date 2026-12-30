@@ -74,6 +74,22 @@
     mcpServersValid
     && !(hasLiteral todoist)
     && !(hasLiteral homeassistant);
+
+  provider = (openclaw.config.models.providers or {}).local-bifrost or {};
+  agentDefaults = (openclaw.config.agents or {}).defaults or {};
+
+  modelConfigValid =
+    provider.api
+    == "openai-completions"
+    && provider.baseUrl == "http://megamanx:8081/v1"
+    && provider.auth == "none"
+    && (builtins.length provider.models or []) == 2
+    && (builtins.head provider.models or {}).id == "qwen4-35b-a3b"
+    && (builtins.head provider.models or {}).name == "Qwen4 35B A3B"
+    && (builtins.nth 1 provider.models).id == "jev-1.13"
+    && (builtins.nth 1 provider.models).name == "Jev 1.13"
+    && agentDefaults.model == "local-bifrost/qwen4-35b-a3b"
+    && agentDefaults.decisionModel == "local-bifrost/jev-1.13";
 in {
   openclawLydiaDarwin =
     pkgs.runCommand "test-openclaw-lydia-darwin" {}
@@ -128,6 +144,17 @@ in {
         echo "  todoistHeaders=${builtins.toJSON (todoist.headers or {})}"
         echo "  homeassistantEnv=${builtins.toJSON (homeassistant.env or {})}"
         echo "  homeassistantHeaders=${builtins.toJSON (homeassistant.headers or {})}"
+        exit 1
+      fi
+
+      if ${lib.boolToString modelConfigValid}; then
+        echo "  local-bifrost provider declares Qwen4 and Jev models: OK"
+      else
+        echo "FAIL: local-bifrost provider must declare qwen4-35b-a3b and jev-1.13 models"
+        echo "  api=${toString provider.api} baseUrl=${toString provider.baseUrl}"
+        echo "  auth=${toString provider.auth} models=${builtins.toJSON (provider.models or [])}"
+        echo "  defaultModel=${toString agentDefaults.model}"
+        echo "  decisionModel=${toString agentDefaults.decisionModel}"
         exit 1
       fi
 

@@ -67,12 +67,25 @@
 
       # OpenClaw configuration
       config = {
-        # Model provider: Local Bifrost on MegamanX
+        # Model provider: Local Bifrost on MegamanX.
+        # Bifrost is a custom (non-bundled) provider, so OpenClaw requires it
+        # to declare its models explicitly. Each entry needs an `id` and `name`.
         models = {
           providers = {
             local-bifrost = {
               api = "openai-completions";
               baseUrl = "http://megamanx:8081/v1";
+              auth = "none";
+              models = [
+                {
+                  id = "qwen4-35b-a3b";
+                  name = "Qwen4 35B A3B";
+                }
+                {
+                  id = "jev-1.13";
+                  name = "Jev 1.13";
+                }
+              ];
             };
           };
         };
@@ -112,7 +125,8 @@
         # Agent configuration
         agents = {
           defaults = {
-            model = "omlx/qwen4-35b-a3b";
+            model = "local-bifrost/qwen4-35b-a3b";
+            decisionModel = "local-bifrost/jev-1.13";
           };
           entries = {
             main = {
