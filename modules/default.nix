@@ -2,7 +2,7 @@
 # Import this from any host configuration to get all common modules + roles.
 # Platform-specific modules (os/darwin.nix, os/nixos.nix, services) are still
 # imported separately by each host since they depend on the platform.
-{
+{inputs, ...}: {
   imports = [
     # Core and common
     ./common/core.nix
@@ -28,6 +28,9 @@
 
     # Home-manager shared settings
     ./home-manager
+
+    # OpenClaw gateway configuration (darwin module adds it to home-manager.sharedModules)
+    inputs.nix-openclaw.darwinModules.openclaw
 
     # Role modules (each gated by myConfig.roles.<name>.enable)
     ./roles

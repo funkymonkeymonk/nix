@@ -53,21 +53,31 @@
       name = "MegamanX";
       config = self.darwinConfigurations.MegamanX.config;
     }
+    {
+      name = "Lydia";
+      config = self.darwinConfigurations.Lydia.config;
+    }
   ];
 
   drlightGateway = self.nixosConfigurations.drlight.config;
   drlightLanFirewall = drlightGateway.networking.firewall.interfaces.eno1 or {};
   drlightTailnetFirewall = drlightGateway.networking.firewall.interfaces.tailscale0 or {};
   drlightDnsmasq = drlightGateway.services.dnsmasq.settings or {};
+  # Lydia and Drlight are the only machines with Tailscale enabled. Lydia uses
+  # OpenClaw's native Tailscale Serve on the tailnet hostname; Drlight serves
+  # Bifrost through the repo's launchd Serve mapping.
+  tailscaleEnabledMachine = name: name == "drlight" || name == "Lydia";
   gatewayCatalogValid =
     lib.all
     (
       machine:
-        if machine.name == "drlight"
+        if tailscaleEnabledMachine machine.name
         then machine.config.myConfig.tailscale.enable
         else !(machine.config.myConfig.tailscale.enable or false)
     )
     gatewayMachines;
+  # Only Drlight uses a repo-level Serve mapping. Lydia exposes OpenClaw via
+  # OpenClaw's native Tailscale Serve, so its repo serve mapping stays empty.
   nonDrlightServeDisabled =
     lib.all
     (
@@ -140,6 +150,24 @@
     megamanxServeMapping
     == {}
     && !(megamanxConfig.launchd.daemons ? tailscale-serve-bifrost);
+  # Lydia exposes the OpenClaw gateway on the LAN via direct HTTP, binding the
+  # gateway to all interfaces (0.0.0.0) and disabling Tailscale Serve.
+  lydiaConfig = self.darwinConfigurations.Lydia.config;
+  lydiaOpenclaw = lydiaConfig.home-manager.users.monkey.programs.openclaw;
+  lydiaTailscaleValid =
+    lydiaConfig.myConfig.tailscale.enable
+    && (lydiaConfig.myConfig.tailscale.serve or {}) == {}
+    && !(builtins.hasAttr "tailscale-serve-openclaw" lydiaConfig.launchd.daemons)
+    && lydiaOpenclaw.config.gateway.bind == "lan"
+    && lydiaOpenclaw.config.gateway.tailscale.mode == "off"
+    && lydiaOpenclaw.config.gateway.controlUi.allowedOrigins
+    == [
+      "http://lydia.home.buildingbananas.com:18789"
+      "http://192.168.1.62:18789"
+      "http://localhost:18789"
+      "http://127.0.0.1:18789"
+    ];
+
   megamanxBifrostAuth = megamanxConfig.myConfig.bifrost.auth;
   megamanxBifrostSecrets = megamanxConfig.myConfig.onepassword.secrets;
   megamanxBifrostZeroKey = lib.attrByPath ["additionalVirtualKeys" "zero"] {} megamanxBifrostAuth;
@@ -257,9 +285,9 @@ in {
   tailscaleGatewayPolicy = pkgs.runCommand "test-tailscale-gateway-policy" {} ''
     echo "=== Checking Drlight Tailscale gateway policy ==="
     if ${lib.boolToString gatewayCatalogValid}; then
-      echo "  Drlight is the only Tailscale-enabled catalog machine: OK"
+      echo "  Drlight and Lydia are the only Tailscale-enabled machines: OK"
     else
-      echo "FAIL: only Drlight may have Tailscale enabled"
+      echo "FAIL: only Drlight and Lydia may have Tailscale enabled"
       exit 1
     fi
     if ${lib.boolToString nonDrlightServeDisabled}; then
@@ -290,6 +318,12 @@ in {
       echo "  Drlight DNS listens on LAN and Tailscale: OK"
     else
       echo "FAIL: Drlight DNS must listen on eno1 and tailscale0"
+      exit 1
+    fi
+    if ${lib.boolToString lydiaTailscaleValid}; then
+      echo "  Lydia runs the OpenClaw gateway on LAN with Tailscale disabled: OK"
+    else
+      echo "FAIL: Lydia must bind the OpenClaw gateway to LAN and keep Tailscale disabled"
       exit 1
     fi
     touch $out
