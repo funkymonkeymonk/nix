@@ -14,7 +14,7 @@ buildNpmPackage rec {
     hash = "sha256-Hf7TCPRqaa7Aa/ncIHAN3G/iNwsYmPATNLeJg5dUHmY=";
   };
   npmFlags = ["--install-links"];
-  npmDepsHash = "sha256-jrHyPM+rc/6D5Lv7lu1sf2DYGjsCk5S7Ukw/YXkgPZk=";
+  npmDepsHash = "sha256-455zP6xmhS2V4V3MMC31q9jpiD4MO545tKlp5tRNyes=";
 
   postPatch = ''
     cp ${./package-lock.json} package-lock.json
