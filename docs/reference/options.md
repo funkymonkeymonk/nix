@@ -427,6 +427,15 @@ or changing a `myConfig.*` option.
 | `providers.<name>.package` | null or string | `null` | OpenCode V2 provider package (e.g., @opencode/ai/providers/openai-compatible). |
 | `theme` | string | `"system"` | UI theme for opencode |
 
+### myConfig.orca
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `dataDirectory` | string | `"/var/lib/orca"` | Persistent Orca server profile directory. |
+| `enable` | boolean | `false` | Whether to enable Orca headless remote coding server. |
+| `package` | package | `<derivation orca-server-1.4.329>` | Pinned Orca server-only Linux package. |
+| `port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `6768` | Orca Remote Server TCP port. |
+
 ### myConfig.pi
 
 | Option | Type | Default | Description |
@@ -449,10 +458,11 @@ or changing a `myConfig.*` option.
 | `models.<name>.reasoning` | boolean | `false` | Whether the model supports extended thinking/reasoning |
 | `npmPackages` | attribute set of string | `{ }` | NPM packages to install for pi extensions. Each key is the package name, value is the version constraint. Written to ~/.pi/agent/npm/package.json and installed on activation. Example: { "pi-web-access" = "^0.10.7"; "pi-jev" = "^0.7.0"; } |
 | `opencodeGoOnePasswordItem` | string | `""` | Optional 1Password item reference for Pi's OpenCode Go API key; empty disables OpenCode Go for Pi |
+| `package` | null or package | `null` | Optional Pi package override for the selected machine. |
 | `plugins` | list of string | `[ ]` | List of plugin names to install from pluginsSource. Each name corresponds to a package in packages/<name>/src/index.ts within the pi-plugins repository. The plugin's extension is copied to ~/.pi/agent/extensions/<name>.ts. Standalone skills come from myConfig.skills.repository instead. |
 | `pluginsSource` | null or absolute path | `null` | Path to the pi-plugins repository. Set to inputs.pi-plugins for the locked flake version, or an absolute local path (e.g., /home/user/src/pi-plugins) for development. When null, no plugins are copied from an external source. |
 | `prompts` | attribute set of strings concatenated with "\n" | `{ }` | Prompt templates as attribute set. Each key is the prompt name, value is the template content. Written to ~/.pi/agent/prompts/<name>.md |
-| `settings` | attribute set of anything | `{ }` | Pi settings.json configuration. See https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/settings.md for available options. |
+| `settings` | attribute set of anything | `{ }` | Pi settings.json configuration. This system uses Pi 1.2.0. See https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md for available options. |
 | `systemMd` | strings concatenated with "\n" | `""` | Custom system prompt content. Written to ~/.pi/agent/SYSTEM.md. Replaces the default system prompt. Use APPEND_SYSTEM.md to append instead. |
 | `themes` | attribute set of attribute set of anything | `{ }` | Custom themes as attribute set. Each key is the theme name, value is a theme attribute set. Written to ~/.pi/agent/themes/<name>.json |
 

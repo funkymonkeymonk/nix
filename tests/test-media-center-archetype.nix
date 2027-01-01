@@ -81,6 +81,9 @@
         (name: lib.hasSuffix ".home.buildingbananas.com" caddyAppConfigs.${name}.host)
         caddyApps;
       openchamberService = drlight.services.openchamber or {};
+      orcaService = drlight.systemd.services.orca or {};
+      orcaServiceConfig = orcaService.serviceConfig or {};
+      orcaPackage = drlight.myConfig.orca.package or null;
       openchamberSystemdService = drlight.systemd.services.openchamber or {};
       openchamberSystemdEnvironment = openchamberSystemdService.environment or {};
       openchamberSystemdServiceConfig = openchamberSystemdService.serviceConfig or {};
@@ -95,6 +98,8 @@
       drlightOpenCodeProvider = lib.attrByPath ["providers" "local-bifrost"] {} drlightOpenCodeSettings;
       drlightOpenCodeProviderSettings = drlightOpenCodeProvider.settings or {};
       configuredBifrostProvider = (drlight.myConfig.opencode.providers or {}).local-bifrost or {};
+      piSettings = lib.attrByPath ["myConfig" "pi" "settings"] {} drlight;
+      piBifrost = lib.attrByPath ["myConfig" "pi" "models" "bifrost"] {} drlight;
       dnsmasqSettings = drlight.services.dnsmasq.settings or {};
       caddyDnsRecords =
         builtins.concatMap
@@ -748,6 +753,18 @@
         ${checkTrue "OpenChamber gets a LAN DNS record" (builtins.elem "openchamber.home.buildingbananas.com,eno1/4" caddyDnsRecords)}
         ${checkTrue "OpenChamber gets a tailnet DNS record" (builtins.elem "openchamber.home.buildingbananas.com,tailscale0/4" caddyDnsRecords)}
         ${checkTrue "Drlight enables the OpenCode role" drlight.myConfig.roles.opencode.enable}
+        ${checkTrue "Drlight enables the Pi role for Orca's Oppi harness" drlight.myConfig.roles.pi.enable}
+        ${checkTrue "Orca headless service is enabled" (drlight.myConfig.orca.enable or false)}
+        ${checkEqual "Orca service runs as monkey" "monkey" (orcaServiceConfig.User or null)}
+        ${checkEqual "Orca uses its Nix-managed server package" "orca-server" (orcaPackage.pname or null)}
+        ${checkTrue "Orca service uses supervised server mode" (lib.hasInfix "serve --supervise --no-pairing --port 6768" (orcaServiceConfig.ExecStart or ""))}
+        ${checkTrue "Orca runtime port is tailnet-only" (builtins.elem 6768 (drlight.networking.firewall.interfaces.tailscale0.allowedTCPPorts or []))}
+        ${checkEqual "Pi defaults to Bifrost" "bifrost" (piSettings.defaultProvider or null)}
+        ${checkEqual "Pi defaults to the Qwen model" "omlx/qwen4-35b-a3b" (piSettings.defaultModel or null)}
+        ${checkEqual "Pi loads the pinned Oppi extension" ["./extensions/oppi.ts"] (piSettings.extensions or [])}
+        ${checkEqual "Pi uses the configured LAN Bifrost endpoint" "http://megamanx:8081/v1" (piBifrost.baseUrl or null)}
+        ${checkEqual "Pi shares OpenChamber's Opnix-managed Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (piBifrost.onePasswordItem or null)}
+        ${checkEqual "OpenChamber retains its existing Bifrost virtual key" "Bifrost OpenChamber API Key/credential" (configuredBifrostProvider.onePasswordItem or null)}
         ${checkEqual "Drlight OpenCode uses MegamanX over LAN" "megamanx" drlight.myConfig.llmClient.serverHost}
         ${checkEqual "Drlight OpenCode uses Bifrost's OpenAI-compatible route" "http://megamanx:8081/v1" (drlightOpenCodeProviderSettings.baseURL or null)}
         ${checkEqual "Drlight OpenCode uses the V2 OpenAI-compatible adapter" "@opencode/ai/providers/openai-compatible" (drlightOpenCodeProvider.package or null)}

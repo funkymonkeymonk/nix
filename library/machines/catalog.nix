@@ -162,6 +162,7 @@
         ../archetypes/type-observability.nix
         inputs.openchamber.nixosModules.openchamber
         ../../disk-configs/drlight.nix
+        ../../modules/services/orca/nixos.nix
         ../../modules/nixos/media-storage.nix
         ../../modules/nixos/media-management.nix
         ../../modules/nixos/jellyfin-discord-notifications.nix

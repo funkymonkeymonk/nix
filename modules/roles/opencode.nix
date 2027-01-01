@@ -28,8 +28,7 @@ in {
       serverPort = lib.mkDefault "8080";
     };
 
-    # Auto-configure Bifrost as a model provider. Model selection is handled by
-    # the discovery plugin rather than pinned in the generated config.
+    # Auto-configure Bifrost as a model provider with runtime discovery.
     myConfig.opencode.providers.local-bifrost = lib.mkDefault {
       name = "Local Bifrost";
       package = "@opencode/ai/providers/anthropic-compatible";

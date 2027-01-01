@@ -9,12 +9,18 @@
       description = "Enable pi coding agent configuration management";
     };
 
+    package = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = "Optional Pi package override for the selected machine.";
+    };
+
     settings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = {};
       description = ''
-        Pi settings.json configuration.
-        See https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/settings.md
+        Pi settings.json configuration. This system uses Pi 1.2.0.
+        See https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md
         for available options.
       '';
     };

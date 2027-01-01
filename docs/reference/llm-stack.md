@@ -15,6 +15,7 @@ Applications connect to Bifrost, which routes model requests to oMLX.
 | Inference | `http://127.0.0.1:8300` on MegamanX | Loopback only; access through Bifrost |
 | Gateway | Bifrost `0.0.0.0:8081` on MegamanX | LAN clients use `http://megamanx:8081`; inference and dashboard/admin routes require authentication |
 | OpenChamber | `http://127.0.0.1:3001` on Drlight | `https://openchamber.home.buildingbananas.com` from LAN and tailnet through Caddy |
+| Orca Remote Server | `orca-ide serve` on Drlight, TCP `6768` | Orca desktop client paired over Tailscale; port `6768` is not published through Caddy |
 | Application logs | Vector on MegamanX | Sent to Loki on Drlight |
 | Host metrics | node_exporter on MegamanX | Loopback-only while MegamanX is Tailscale-disabled |
 | Central metrics | Prometheus on Drlight | Includes the catalog target `MegamanX:9100`; it remains unavailable remotely while MegamanX's exporter is loopback-bound |
@@ -22,6 +23,8 @@ Applications connect to Bifrost, which routes model requests to oMLX.
 Only Drlight joins the Tailscale network. MegamanX intentionally remains
 Tailscale-disabled; Drlight reaches MegamanX's Bifrost through the local LAN
 hostname `megamanx`. OpenCode sessions and project commands run on Drlight.
+Orca's headless runtime is also hosted on Drlight for the side-by-side migration;
+OpenChamber remains available while Orca is paired and verified from a client.
 Verify that `megamanx` resolves to MegamanX's LAN address before deployment.
 
 Drlight's dnsmasq listens on the LAN (`eno1`) and tailnet (`tailscale0`). It uses

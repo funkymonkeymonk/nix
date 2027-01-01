@@ -20,9 +20,13 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = with pkgs; [
-      pi-coding-agent
-      rtk
+    environment.systemPackages = [
+      (
+        if config.myConfig.pi.package != null
+        then config.myConfig.pi.package
+        else pkgs.pi-coding-agent
+      )
+      pkgs.rtk
     ];
 
     # Enable pi configuration management via home-manager

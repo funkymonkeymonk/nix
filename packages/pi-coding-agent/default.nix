@@ -7,26 +7,23 @@
 }:
 buildNpmPackage rec {
   pname = "pi-coding-agent";
-  version = "0.64.0";
+  version = "1.2.0";
 
   src = fetchurl {
-    url = "https://registry.npmjs.org/@mariozechner/pi-coding-agent/-/pi-coding-agent-${version}.tgz";
-    hash = "sha256-SSdIyhoK9DEa0qFNK3dAsTPcOhvhJQ/w7klVCB2kqZo=";
+    url = "https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-${version}.tgz";
+    hash = "sha256-Hf7TCPRqaa7Aa/ncIHAN3G/iNwsYmPATNLeJg5dUHmY=";
   };
+  npmFlags = ["--install-links"];
+  npmDepsHash = "sha256-jrHyPM+rc/6D5Lv7lu1sf2DYGjsCk5S7Ukw/YXkgPZk=";
 
-  npmDepsHash = "sha256-Fwx5PSIWAaRtaiLKczTsuh565LobJBXloAOIQV1Hgpg=";
-
-  # The tarball doesn't include package-lock.json, so we copy it in postPatch
   postPatch = ''
     cp ${./package-lock.json} package-lock.json
   '';
 
-  # The package is already built in dist/
   dontNpmBuild = true;
 
-  # Make sure the CLI is executable
   postInstall = ''
-    chmod +x $out/lib/node_modules/@mariozechner/pi-coding-agent/dist/cli.js
+    chmod +x $out/lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
   '';
 
   meta = with lib; {
@@ -42,7 +39,7 @@ buildNpmPackage rec {
       - Extensible via npm/git packages
       - Multiple LLM provider support (Anthropic, OpenAI, Google, etc.)
     '';
-    homepage = "https://github.com/badlogic/pi-mono";
+    homepage = "https://github.com/earendil-works/pi";
     license = licenses.mit;
     maintainers = [];
     mainProgram = "pi";
