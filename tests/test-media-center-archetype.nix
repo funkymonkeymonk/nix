@@ -76,6 +76,9 @@
       seerrCaddyApp = caddyAppConfigs.seerr or {};
       seerrCaddyVirtualHost = drlight.services.caddy.virtualHosts."seerr.home.buildingbananas.com" or {};
       seerrCaddyExtraConfig = seerrCaddyVirtualHost.extraConfig or "";
+      orcaCaddyApp = caddyAppConfigs.orca or {};
+      orcaCaddyVirtualHost = drlight.services.caddy.virtualHosts."orca.home.buildingbananas.com" or {};
+      orcaCaddyExtraConfig = orcaCaddyVirtualHost.extraConfig or "";
       caddyHomeApps =
         builtins.filter
         (name: lib.hasSuffix ".home.buildingbananas.com" caddyAppConfigs.${name}.host)
@@ -236,8 +239,11 @@
       ultraRemoteDiskMetricsDirectory = "/run/ultra-media-metrics";
       nodeExporterTextfileDirectories = drlight.myConfig.nodeExporter.textfileDirectories or [];
       nodeExporterExtraFlags = drlight.services.prometheus.exporters.node.extraFlags or [];
+      nodeExporterEnabledCollectors = drlight.services.prometheus.exporters.node.enabledCollectors or [];
       nodeExporterExtraGroups = drlight.users.users.node-exporter.extraGroups or [];
       ultraPrometheusRules = builtins.concatStringsSep "\n" (drlight.services.prometheus.rules or []);
+      orcaPrometheusRules = builtins.concatStringsSep "\n" (drlight.services.prometheus.rules or []);
+      orcaLogPanels = builtins.filter (panel: panel.title == "Orca service logs") (drlight.myConfig.orca.grafanaDashboardPanels or []);
       jellyfinScrapeConfigs = builtins.filter (scrape: scrape.job_name == "jellyfin") (drlight.services.prometheus.scrapeConfigs or []);
       ultraMetricsTmpfiles = drlight.systemd.tmpfiles.rules or [];
       ultraMetricsDirectoryService = drlight.systemd.services.ultra-media-metrics-directory or {};
@@ -383,6 +389,7 @@
         [
           "https://grafana.home.buildingbananas.com"
           "https://jellyfin.home.buildingbananas.com"
+          "https://orca.home.buildingbananas.com"
           "https://openchamber.home.buildingbananas.com"
           seerrHomepageHref
         ]
@@ -391,6 +398,7 @@
       expectedMediaCenterOnlyHomepageHrefs = builtins.sort builtins.lessThan (
         [
           "https://jellyfin.home.buildingbananas.com"
+          "https://orca.home.buildingbananas.com"
           "https://openchamber.home.buildingbananas.com"
           seerrHomepageHref
         ]
@@ -404,6 +412,7 @@
         "lidarr.home.buildingbananas.com"
         "mylar.home.buildingbananas.com"
         "openchamber.home.buildingbananas.com"
+        "orca.home.buildingbananas.com"
         "radarr.home.buildingbananas.com"
         "seerr.home.buildingbananas.com"
         "sonarr.home.buildingbananas.com"
@@ -416,6 +425,7 @@
         "lidarr"
         "mylar3"
         "openchamber"
+        "orca"
         "radarr"
         "seerr"
         "sonarr"
@@ -428,6 +438,7 @@
         lidarr = "http://127.0.0.1:8686";
         mylar3 = "http://127.0.0.1:8090";
         openchamber = "http://127.0.0.1:3001";
+        orca = "http://127.0.0.1:6768";
         radarr = "http://127.0.0.1:7878";
         seerr = "http://127.0.0.1:5055";
         sonarr = "http://127.0.0.1:8989";
@@ -757,8 +768,14 @@
         ${checkTrue "Orca headless service is enabled" (drlight.myConfig.orca.enable or false)}
         ${checkEqual "Orca service runs as monkey" "monkey" (orcaServiceConfig.User or null)}
         ${checkEqual "Orca uses its Nix-managed server package" "orca-server" (orcaPackage.pname or null)}
-        ${checkTrue "Orca service uses supervised server mode" (lib.hasInfix "serve --supervise --no-pairing --port 6768" (orcaServiceConfig.ExecStart or ""))}
-        ${checkTrue "Orca runtime port is tailnet-only" (builtins.elem 6768 (drlight.networking.firewall.interfaces.tailscale0.allowedTCPPorts or []))}
+        ${checkTrue "Orca service uses supervised loopback mode and advertises the HTTPS URL" (lib.hasInfix "serve --supervise --no-pairing --bind 127.0.0.1 --port 6768 --pairing-address https://orca.home.buildingbananas.com" (orcaServiceConfig.ExecStart or ""))}
+        ${checkTrue "Orca runtime port is not exposed on the LAN or tailnet interfaces" (!(builtins.elem 6768 (drlight.networking.firewall.interfaces.eno1.allowedTCPPorts or [])) && !(builtins.elem 6768 (drlight.networking.firewall.interfaces.tailscale0.allowedTCPPorts or [])))}
+        ${checkEqual "Orca Caddy upstream is the loopback runtime" ["orca.home.buildingbananas.com" "http://127.0.0.1:6768"] [(orcaCaddyApp.host or null) (orcaCaddyApp.upstream or null)]}
+        ${checkTrue "Orca Caddy route keeps private-source filtering" (lib.hasInfix "@external not remote_ip" orcaCaddyExtraConfig && lib.hasInfix "respond @external 403" orcaCaddyExtraConfig)}
+        ${checkTrue "Orca gets LAN and tailnet DNS records through Caddy" (builtins.elem "orca.home.buildingbananas.com,eno1/4" caddyDnsRecords && builtins.elem "orca.home.buildingbananas.com,tailscale0/4" caddyDnsRecords)}
+        ${checkTrue "node_exporter enables systemd unit-state metrics for Orca monitoring" (builtins.elem "systemd" nodeExporterEnabledCollectors)}
+        ${checkTrue "Prometheus alerts when Orca's systemd unit is inactive" (lib.hasInfix "OrcaServiceDown" orcaPrometheusRules && lib.hasInfix "node_systemd_unit_state" orcaPrometheusRules)}
+        ${checkTrue "Grafana provisions an Orca service journal panel" (builtins.length orcaLogPanels == 1 && lib.hasInfix ''service=~"orca.*"'' (builtins.head (builtins.head orcaLogPanels).targets).expr)}
         ${checkEqual "Pi defaults to Bifrost" "bifrost" (piSettings.defaultProvider or null)}
         ${checkEqual "Pi defaults to the Qwen model" "omlx/qwen4-35b-a3b" (piSettings.defaultModel or null)}
         ${checkEqual "Pi loads the pinned Oppi extension" ["./extensions/oppi.ts"] (piSettings.extensions or [])}

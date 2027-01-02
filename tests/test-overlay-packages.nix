@@ -151,6 +151,8 @@
     ''
       test "$(command -v orca-ide)" = "${pkgs.orca-server}/bin/orca-ide"
       orca-ide --version
+      test -s "${pkgs.orca-server}/lib/orca-server/out/web/web-index.html"
+      test -s "${pkgs.orca-server}/lib/orca-server/out/web/.orca-web-client-files.json"
       touch $out
     '';
 }

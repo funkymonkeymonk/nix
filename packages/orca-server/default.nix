@@ -2,8 +2,10 @@
   lib,
   stdenvNoCC,
   fetchurl,
+  dpkg,
   gnutar,
   gzip,
+  jq,
   makeWrapper,
   nodejs_22,
 }:
@@ -16,8 +18,14 @@ stdenvNoCC.mkDerivation rec {
     hash = "sha256-icUghPJs2G+3PZuDgUwJeygxt/u/f3dGFpDFL/Hy+bk=";
   };
 
-  nativeBuildInputs = [gnutar gzip makeWrapper];
+  webClientDeb = fetchurl {
+    url = "https://github.com/stablyai/orca/releases/download/v${version}/orca-ide_${version}_amd64.deb";
+    hash = "sha256-ylouROI3h+pHm4EBmUKhbCtBYSgCyfY/zws48pyAfTo=";
+  };
+
+  nativeBuildInputs = [dpkg gnutar gzip jq makeWrapper];
   buildInputs = [nodejs_22];
+  passthru.orcaWebClientRoot = "${placeholder "out"}/lib/orca-server/out/web";
   dontBuild = true;
   dontStrip = true;
   dontPatchELF = true;
@@ -25,9 +33,21 @@ stdenvNoCC.mkDerivation rec {
 
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/lib/orca-server" "$out/bin"
+    mkdir -p "$out/lib/orca-server" "$out/bin" "$out/lib/orca-server/out/web"
     tar -xzf "$src" -C "$TMPDIR"
     cp -R "$TMPDIR/orca-server-${version}-linux-x64/." "$out/lib/orca-server/"
+
+    # The server-only tarball omits Orca's official browser client. Extract the
+    # unpacked, same-release web bundle from the desktop .deb without installing
+    # Electron or its desktop dependencies.
+    mkdir -p "$TMPDIR/desktop-package"
+    dpkg-deb --extract "${webClientDeb}" "$TMPDIR/desktop-package"
+    cp -R "$TMPDIR/desktop-package/opt/Orca/resources/app.asar.unpacked/out/renderer/." "$out/lib/orca-server/out/web/"
+    chmod -R u+w "$out/lib/orca-server/out/web"
+    ${jq}/bin/jq -c 'map(select(. == "web-index.html" or test("^(assets|cmaps|standard_fonts|wasm)/") and (endswith(".map") | not)))' \
+      "$out/lib/orca-server/out/web/.orca-web-client-files.json" \
+      > "$out/lib/orca-server/out/web/.orca-web-client-files.json.tmp"
+    mv "$out/lib/orca-server/out/web/.orca-web-client-files.json.tmp" "$out/lib/orca-server/out/web/.orca-web-client-files.json"
 
     # Replace Orca's bundled Node with the Nix-managed runtime to avoid
     # executable references to another machine's dynamic linker.
@@ -42,6 +62,8 @@ stdenvNoCC.mkDerivation rec {
   doInstallCheck = true;
   installCheckPhase = ''
     "$out/bin/orca-ide" --version
+    test -s "$out/lib/orca-server/out/web/web-index.html"
+    test -s "$out/lib/orca-server/out/web/.orca-web-client-files.json"
   '';
 
   meta = {

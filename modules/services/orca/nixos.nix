@@ -21,10 +21,22 @@ in {
       description = "Orca Remote Server TCP port.";
     };
 
+    publicUrl = lib.mkOption {
+      type = lib.types.str;
+      default = "https://orca.home.buildingbananas.com";
+      description = "Private HTTPS URL advertised by Orca for its browser client and websocket endpoint.";
+    };
+
     dataDirectory = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/orca";
       description = "Persistent Orca server profile directory.";
+    };
+
+    grafanaDashboardPanels = lib.mkOption {
+      type = lib.types.listOf lib.types.attrs;
+      default = [];
+      description = "Additional panels contributed to Drlight's Grafana system overview dashboard.";
     };
   };
 
@@ -58,13 +70,13 @@ in {
           "ORCA_TERMINAL_MEMORY_MAX=16G"
           "ORCA_TERMINAL_MEMORY_SWAP_MAX=0"
         ];
-        ExecStart = "${cfg.package}/bin/orca-ide serve --supervise --no-pairing --port ${toString cfg.port}";
+        ExecStart = "${cfg.package}/bin/orca-ide serve --supervise --no-pairing --bind 127.0.0.1 --port ${toString cfg.port} --pairing-address ${cfg.publicUrl}";
         Restart = "on-failure";
         RestartSec = "10s";
         UMask = "0077";
       };
     };
 
-    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [cfg.port];
+    # Orca listens only on loopback; Caddy is the only network ingress.
   };
 }

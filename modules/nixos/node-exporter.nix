@@ -52,6 +52,12 @@ in {
       description = "Port for node_exporter HTTP server.";
     };
 
+    enabledCollectors = mkOption {
+      type = types.listOf types.str;
+      default = [];
+      description = "Additional node_exporter collectors to enable.";
+    };
+
     textfileDirectories = mkOption {
       type = types.listOf types.str;
       default = [];
@@ -84,6 +90,7 @@ in {
       # The interface-specific firewall below restricts the wildcard socket
       # without relying on Tailscale's dynamic interface address.
       listenAddress = "0.0.0.0";
+      enabledCollectors = nodeExporterCfg.enabledCollectors;
       extraFlags =
         map
         (dir: "--collector.textfile.directory=${dir}")

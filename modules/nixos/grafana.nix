@@ -12,6 +12,7 @@
   ultraRemoteDiskConfig = lib.attrByPath ["myConfig" "ultraMediaDownloadStage" "remoteDisk"] {} config;
   ultraRemoteDiskCapacityBytes = ultraRemoteDiskConfig.capacityBytes or 4000000000000;
   ultraRemoteDiskWarningThresholdBytes = ultraRemoteDiskConfig.warningThresholdBytes or 3000000000000;
+  extraDashboardPanels = lib.attrByPath ["myConfig" "orca" "grafanaDashboardPanels"] [] config;
 
   ultraStageFailureQuery = ''sum(count_over_time({host="drlight",service="systemd",severity="err"} | json | UNIT="ultra-media-download-stage.service" | JOB_RESULT="failed" [5m]))'';
 
@@ -649,7 +650,7 @@
 
   dashboardsDir = pkgs.runCommand "grafana-dashboards" {} ''
     mkdir -p $out
-    cp ${dashboard} $out/system-overview.json
+    ${pkgs.jq}/bin/jq --argjson extraPanels '${builtins.toJSON extraDashboardPanels}' '.panels += $extraPanels' ${dashboard} > $out/system-overview.json
     cp ${ultraStageDashboard} $out/ultra-media-download-stage.json
   '';
 

@@ -18,6 +18,29 @@ in {
   boot.zfs.forceImportRoot = false;
   boot.zfs.forceImportAll = false;
 
+  services.prometheus.exporters.node.enabledCollectors = ["systemd"];
+  services.prometheus.rules = [
+    (builtins.toJSON {
+      groups = [
+        {
+          name = "orca-service-health";
+          rules = [
+            {
+              alert = "OrcaServiceDown";
+              expr = ''node_systemd_unit_state{job="node",name="orca.service",state="active"} == 0'';
+              for = "2m";
+              labels.severity = "critical";
+              annotations = {
+                summary = "Orca service is not active on Drlight";
+                description = "The Orca systemd service has been inactive for at least two minutes. Inspect its journal with journalctl -u orca.service.";
+              };
+            }
+          ];
+        }
+      ];
+    })
+  ];
+
   # Drlight is the Tailscale gateway. Keep tailnet-only service ports
   # reachable from the physical home LAN without opening them globally.
   networking.firewall.interfaces.eno1 = {
@@ -31,7 +54,6 @@ in {
       config.services.mylar3.port
       config.services.seerr.port
       config.myConfig.nodeExporter.port
-      config.myConfig.orca.port
     ];
     allowedUDPPorts = [53];
   };
@@ -73,6 +95,28 @@ in {
       roles.developer.enable = true;
       roles.opencode.enable = true;
       roles.pi.enable = true;
+      orca.grafanaDashboardPanels = [
+        {
+          id = 5;
+          title = "Orca service logs";
+          type = "logs";
+          gridPos = {
+            h = 8;
+            w = 12;
+            x = 0;
+            y = 16;
+          };
+          targets = [
+            {
+              datasource = {
+                type = "loki";
+                uid = "P8E80F9AEF21F6940";
+              };
+              expr = ''{host="drlight",service=~"orca.*"}'';
+            }
+          ];
+        }
+      ];
       llmClient = {
         serverHost = "megamanx";
         serverPort = "8081";
@@ -183,6 +227,16 @@ in {
           flushInterval = -1;
           homepage = {
             title = "OpenChamber";
+            group = "Development";
+            description = "Remote coding workspace";
+          };
+        };
+        apps.orca = {
+          host = "orca.home.buildingbananas.com";
+          upstream = "http://127.0.0.1:${toString config.myConfig.orca.port}";
+          flushInterval = -1;
+          homepage = {
+            title = "Orca";
             group = "Development";
             description = "Remote coding workspace";
           };

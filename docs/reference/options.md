@@ -320,6 +320,7 @@ or changing a `myConfig.*` option.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `enable` | boolean | `false` | Enable Prometheus node_exporter for system metrics |
+| `enabledCollectors` | list of string | `[ ]` | Additional node_exporter collectors to enable. |
 | `listenAddress` | string | `"127.0.0.1:9100"` | Bind address for node_exporter when listenOnTailscale is false. The default is loopback-only because nix-darwin does not provide interface-specific inbound firewall rules. |
 | `listenOnTailscale` | boolean | `false` | Resolve the current Tailscale IPv4 address at service startup and bind only to that address. The service waits for Tailscale to become available, which keeps the metrics endpoint off the machine's LAN interfaces. |
 | `openFirewallInterfaces` | list of string | `[ "tailscale0" ]` | Network interfaces allowed to reach node_exporter. The default exposes metrics over Tailscale only; add a non-Tailscale interface explicitly when access from that network is intended. Set to [] for local-only access. The exporter listens on IPv4 interfaces, while this firewall list controls its network reachability. |
@@ -433,8 +434,10 @@ or changing a `myConfig.*` option.
 |--------|------|---------|-------------|
 | `dataDirectory` | string | `"/var/lib/orca"` | Persistent Orca server profile directory. |
 | `enable` | boolean | `false` | Whether to enable Orca headless remote coding server. |
+| `grafanaDashboardPanels` | list of (attribute set) | `[ ]` | Additional panels contributed to Drlight's Grafana system overview dashboard. |
 | `package` | package | `<derivation orca-server-1.4.329>` | Pinned Orca server-only Linux package. |
 | `port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `6768` | Orca Remote Server TCP port. |
+| `publicUrl` | string | `"https://orca.home.buildingbananas.com"` | Private HTTPS URL advertised by Orca for its browser client and websocket endpoint. |
 
 ### myConfig.pi
 
