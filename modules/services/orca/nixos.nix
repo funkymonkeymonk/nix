@@ -53,7 +53,7 @@ in {
       description = "Orca headless remote coding server";
       wantedBy = ["multi-user.target"];
       wants = ["network-online.target" "tailscaled.service"];
-      path = [pkgs.git pkgs.openssh pkgs.nodejs_22 pkgs.rtk pkgs._1password-cli];
+      path = [pkgs.bashInteractive pkgs.git pkgs.openssh pkgs.nodejs_22 pkgs.rtk pkgs._1password-cli];
       requires = ["opnix-secrets.service"];
       after = ["network-online.target" "tailscaled.service" "opnix-secrets.service"];
       restartTriggers = [cfg.package];

@@ -86,6 +86,7 @@
       openchamberService = drlight.services.openchamber or {};
       orcaService = drlight.systemd.services.orca or {};
       orcaServiceConfig = orcaService.serviceConfig or {};
+      orcaServicePath = orcaService.path or [];
       orcaPackage = drlight.myConfig.orca.package or null;
       openchamberSystemdService = drlight.systemd.services.openchamber or {};
       openchamberSystemdEnvironment = openchamberSystemdService.environment or {};
@@ -767,6 +768,7 @@
         ${checkTrue "Drlight enables the Pi role for Orca's Oppi harness" drlight.myConfig.roles.pi.enable}
         ${checkTrue "Orca headless service is enabled" (drlight.myConfig.orca.enable or false)}
         ${checkEqual "Orca service runs as monkey" "monkey" (orcaServiceConfig.User or null)}
+        ${checkTrue "Orca service PATH provides the shell required by its recovery script" (builtins.any (package: (package.pname or "") == "bash-interactive") orcaServicePath)}
         ${checkEqual "Orca uses its Nix-managed server package" "orca-server" (orcaPackage.pname or null)}
         ${checkTrue "Orca service uses supervised loopback mode and advertises the HTTPS URL" (lib.hasInfix "serve --supervise --no-pairing --bind 127.0.0.1 --port 6768 --pairing-address https://orca.home.buildingbananas.com" (orcaServiceConfig.ExecStart or ""))}
         ${checkTrue "Orca runtime port is not exposed on the LAN or tailnet interfaces" (!(builtins.elem 6768 (drlight.networking.firewall.interfaces.eno1.allowedTCPPorts or [])) && !(builtins.elem 6768 (drlight.networking.firewall.interfaces.tailscale0.allowedTCPPorts or [])))}
