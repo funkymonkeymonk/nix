@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   mkUser,
   ...
 }: let
@@ -16,6 +17,29 @@ in {
   networking.hostId = "0badc0de";
   boot.zfs.forceImportRoot = false;
   boot.zfs.forceImportAll = false;
+
+  services.prometheus.exporters.node.enabledCollectors = ["systemd"];
+  services.prometheus.rules = [
+    (builtins.toJSON {
+      groups = [
+        {
+          name = "orca-service-health";
+          rules = [
+            {
+              alert = "OrcaServiceDown";
+              expr = ''node_systemd_unit_state{job="node",name="orca.service",state="active"} == 0'';
+              for = "2m";
+              labels.severity = "critical";
+              annotations = {
+                summary = "Orca service is not active on Drlight";
+                description = "The Orca systemd service has been inactive for at least two minutes. Inspect its journal with journalctl -u orca.service.";
+              };
+            }
+          ];
+        }
+      ];
+    })
+  ];
 
   # Drlight is the Tailscale gateway. Keep tailnet-only service ports
   # reachable from the physical home LAN without opening them globally.
@@ -66,8 +90,33 @@ in {
   myConfig =
     mkUser "monkey" "me@willweaver.dev"
     // {
+      orca.enable = true;
+      orca.dataDirectory = "/var/lib/orca";
       roles.developer.enable = true;
       roles.opencode.enable = true;
+      roles.pi.enable = true;
+      orca.grafanaDashboardPanels = [
+        {
+          id = 5;
+          title = "Orca service logs";
+          type = "logs";
+          gridPos = {
+            h = 8;
+            w = 12;
+            x = 0;
+            y = 16;
+          };
+          targets = [
+            {
+              datasource = {
+                type = "loki";
+                uid = "P8E80F9AEF21F6940";
+              };
+              expr = ''{host="drlight",service=~"orca.*"}'';
+            }
+          ];
+        }
+      ];
       llmClient = {
         serverHost = "megamanx";
         serverPort = "8081";
@@ -81,6 +130,34 @@ in {
           dynamicModels = true;
           modelDiscoveryCacheTtlSeconds = 900;
           onePasswordItem = "Bifrost OpenChamber API Key/credential";
+        };
+      };
+      pi = {
+        package = pkgs.pi-coding-agent-1_2;
+        plugins = lib.mkForce [];
+        npmPackages = lib.mkForce {};
+        extensions.oppi = builtins.readFile (pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/huggingface/oppi/a0b6218741197373a83c87981de69a843e88bc2b/extension/oppi.ts";
+          hash = "sha256-eBfFFmjG4jfDMrJSdpzAJnZ8h6h0O/Qag1RkwURToac=";
+        });
+        settings = {
+          defaultProvider = "bifrost";
+          defaultModel = "omlx/qwen4-35b-a3b";
+          defaultThinkingLevel = "high";
+          extensions = ["./extensions/oppi.ts"];
+        };
+        models.bifrost = lib.mkForce {
+          name = "Qwen4 35B A3B (MegamanX oMLX)";
+          provider = "openai";
+          modelId = "omlx/qwen4-35b-a3b";
+          baseUrl = "http://megamanx:8081/v1";
+          onePasswordItem = "Bifrost OpenChamber API Key/credential";
+          reasoning = true;
+          compat = {
+            supportsDeveloperRole = false;
+            supportsReasoningEffort = true;
+            supportsUsageInStreaming = true;
+          };
         };
       };
       nodeExporter.openFirewallInterfaces = ["tailscale0" "eno1"];
@@ -150,6 +227,16 @@ in {
           flushInterval = -1;
           homepage = {
             title = "OpenChamber";
+            group = "Development";
+            description = "Remote coding workspace";
+          };
+        };
+        apps.orca = {
+          host = "orca.home.buildingbananas.com";
+          upstream = "http://127.0.0.1:${toString config.myConfig.orca.port}";
+          flushInterval = -1;
+          homepage = {
+            title = "Orca";
             group = "Development";
             description = "Remote coding workspace";
           };

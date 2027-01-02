@@ -4,6 +4,12 @@
   # WHY: pins RTK and installs its rewrite hooks used by developer roles.
   # REMOVE WHEN: nixpkgs provides a version with the same CLI and hook files.
   rtk = final.callPackage ../packages/rtk {};
+  # WHY: Pin Pi 1.2.0, whose extension API Oppi requires.
+  # REMOVE WHEN: the default Pi package matches 1.2.0 or later.
+  pi-coding-agent-1_2 = final.callPackage ../packages/pi-coding-agent {};
+  # WHY: provides the upstream headless Orca service as a Nix-managed runtime.
+  # REMOVE WHEN: Orca publishes a Nix-compatible server package.
+  orca-server = final.callPackage ../packages/orca-server {};
   # WHY: pins the official Jellyfin Webhook plugin to the Jellyfin 12-compatible release.
   # REMOVE WHEN: nixpkgs provides a compatible Webhook plugin package.
   jellyfinWebhookPlugin = final.callPackage ../packages/jellyfin-webhook-plugin {};

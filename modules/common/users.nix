@@ -66,11 +66,9 @@ with lib; let
               # OpenChamber agents push through the credential stored for the
               # OpenChamber account rather than the gh CLI, which is not signed
               # in on headless hosts.
-              credential."https://github.com" = {
-                helper = [
-                  "!${homeDirectory}/.config/openchamber/bin/git-credential-openchamber"
-                ];
-              };
+              credential."https://github.com".helper = [
+                "!${homeDirectory}/.config/openchamber/bin/git-credential-openchamber"
+              ];
             };
         };
 

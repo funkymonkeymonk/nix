@@ -185,13 +185,14 @@ in
     foundation-packages = testPackages.foundationPackagesTest;
     ste-linter-package = testPackages.steLinterPackageTest;
 
-    # Overlay package build tests (rtk, yaks, pi-coding-agent)
+    # Overlay package build tests
     overlay-qwen4-4bit = testOverlayPackages.qwen4PackageTest;
     overlay-rtk = testOverlayPackages.rtkPackageTest;
     overlay-jj-hooks = testOverlayPackages.jjHooksPackageTest;
     overlay-jellyfin-webhook-plugin = testOverlayPackages.jellyfinWebhookPluginPackageTest;
     overlay-yaks = testOverlayPackages.yaksPackageTest;
     overlay-pi-coding-agent = testOverlayPackages.piCodingAgentPackageTest;
+    overlay-orca-server = testOverlayPackages.orcaServerPackageTest;
 
     # Cross-platform option guard tests (Darwin vs Linux branches in role modules)
     cross-platform-desktop-guard = testCrossPlatformGuards.crossPlatformDesktopGuardTest;

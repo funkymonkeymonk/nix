@@ -119,7 +119,8 @@
   piCodingAgentPackageTest =
     pkgs.runCommand "test-pi-coding-agent-package"
     {
-      nativeBuildInputs = [pkgs.pi-coding-agent];
+      nativeBuildInputs = [pkgs.pi-coding-agent pkgs.nodejs_22];
+      buildInputs = [pkgs.nodejs_22];
     }
     ''
       echo "=== Testing pi-coding-agent package ==="
@@ -141,6 +142,17 @@
       fi
 
       echo "pi-coding-agent package test passed"
+      touch $out
+    '';
+
+  orcaServerPackageTest =
+    pkgs.runCommand "test-orca-server-package"
+    {nativeBuildInputs = [pkgs.orca-server pkgs.nodejs_24];}
+    ''
+      test "$(command -v orca-ide)" = "${pkgs.orca-server}/bin/orca-ide"
+      orca-ide --version
+      test -s "${pkgs.orca-server}/lib/orca-server/out/web/web-index.html"
+      test -s "${pkgs.orca-server}/lib/orca-server/out/web/.orca-web-client-files.json"
       touch $out
     '';
 }

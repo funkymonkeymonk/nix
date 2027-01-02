@@ -127,6 +127,10 @@ with lib; let
     if cfg.npmPackages != {}
     then cfg.settings // {packages = (cfg.settings.packages or []) ++ npmPackageRefs;}
     else cfg.settings;
+  settingsWithExtensions =
+    if cfg.extensions != {}
+    then settingsWithPackages // {extensions = lib.unique ((settingsWithPackages.extensions or []) ++ map (name: "./extensions/${name}.ts") (builtins.attrNames cfg.extensions));}
+    else settingsWithPackages;
 
   # Core configuration files
   coreFiles = {
@@ -139,8 +143,8 @@ with lib; let
       };
       force = true;
     };
-    ".pi/agent/settings.json" = mkIf (settingsWithPackages != {}) {
-      text = builtins.toJSON settingsWithPackages;
+    ".pi/agent/settings.json" = mkIf (settingsWithExtensions != {}) {
+      text = builtins.toJSON settingsWithExtensions;
       force = true;
     };
     ".pi/agent/AGENTS.md" = mkIf (agentsMdWithAutoLoad != "") {
