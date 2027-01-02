@@ -7,7 +7,7 @@
   gzip,
   jq,
   makeWrapper,
-  nodejs_22,
+  nodejs_24,
 }:
 stdenvNoCC.mkDerivation rec {
   pname = "orca-server";
@@ -24,7 +24,7 @@ stdenvNoCC.mkDerivation rec {
   };
 
   nativeBuildInputs = [dpkg gnutar gzip jq makeWrapper];
-  buildInputs = [nodejs_22];
+  buildInputs = [nodejs_24];
   passthru.orcaWebClientRoot = "${placeholder "out"}/lib/orca-server/out/web";
   dontBuild = true;
   dontStrip = true;
@@ -53,7 +53,7 @@ stdenvNoCC.mkDerivation rec {
     # executable references to another machine's dynamic linker.
     rm -rf "$out/lib/orca-server/runtimes/node-a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01"
     mkdir -p "$out/lib/orca-server/runtimes/node-a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01/bin"
-    ln -s ${nodejs_22}/bin/node "$out/lib/orca-server/runtimes/node-a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01/bin/node"
+    ln -s ${nodejs_24}/bin/node "$out/lib/orca-server/runtimes/node-a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01/bin/node"
     chmod +x "$out/lib/orca-server/bin/orca-ide"
     ln -s "$out/lib/orca-server/bin/orca-ide" "$out/bin/orca-ide"
     runHook postInstall

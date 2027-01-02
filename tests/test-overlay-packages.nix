@@ -147,7 +147,7 @@
 
   orcaServerPackageTest =
     pkgs.runCommand "test-orca-server-package"
-    {nativeBuildInputs = [pkgs.orca-server pkgs.nodejs_22];}
+    {nativeBuildInputs = [pkgs.orca-server pkgs.nodejs_24];}
     ''
       test "$(command -v orca-ide)" = "${pkgs.orca-server}/bin/orca-ide"
       orca-ide --version
